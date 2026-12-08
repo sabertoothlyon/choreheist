@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chore Heist</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--bg:#1b2038;--field:#2a2f48;--line:#3b4160;--pink:#f564a9;--mute:#aab0c8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#fff;font-family:Barlow,system-ui,sans-serif;font-size:18px}
+button{font-family:inherit;color:inherit}
+.hide{display:none!important}
+.wrap{max-width:560px;margin:0 auto}
+.mapbox{position:relative;height:36vh;min-height:240px}
+#map,#rmap{position:absolute;inset:0;background:#cfe3ee}
+.hint{position:absolute;top:18px;left:0;right:0;text-align:center;z-index:500;pointer-events:none;
+  font:700 30px 'Barlow Condensed',sans-serif;text-transform:uppercase;-webkit-text-stroke:6px #12203f;paint-order:stroke fill;transition:opacity .3s}
+.pin span{display:block;width:26px;height:26px;background:var(--pink);border:3px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 8px #0006}
+.pad{padding:28px 24px 40px}
+.eyebrow{font:600 18px 'Barlow Condensed',sans-serif;letter-spacing:.25em;text-transform:uppercase;color:var(--mute)}
+h2{font:700 64px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;margin:8px 0 10px}
+h3{font:700 38px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;margin:36px 0 12px}
+.mute{color:var(--mute)}
+label{display:block;font:600 18px 'Barlow Condensed',sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#cfd4ea;margin:26px 0 10px}
+label small{letter-spacing:.05em;text-transform:none;color:var(--mute);font-size:17px;margin-left:8px}
+input[type=text],textarea{width:100%;background:var(--field);border:1px solid var(--line);color:#fff;padding:16px;font:inherit;border-radius:2px}
+textarea{min-height:110px;resize:vertical}
+input::placeholder,textarea::placeholder{color:#7d84a3}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.chip{display:flex;align-items:center;gap:8px;background:var(--field);border:1px solid var(--line);color:#dfe3f5;padding:10px 14px;font-size:18px;cursor:pointer;border-radius:2px}
+.avrow{display:flex;gap:16px;align-items:center}
+.av{width:70px;height:70px;background:#f7a6cf;object-fit:cover;flex:none}
+.outline{border:2px solid #fff;background:none;padding:14px 22px;font:700 24px 'Barlow Condensed',sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.types{display:grid;grid-template-columns:repeat(8,1fr);gap:8px}
+.tbtn{aspect-ratio:1/.95;background:var(--field);border:1px solid var(--line);color:var(--pink);display:grid;place-items:center;cursor:pointer;padding:0}
+.tbtn.on{background:var(--pink);color:#12142a;border-color:var(--pink)}
+.hrt{display:flex;gap:10px;flex-wrap:wrap}
+.hbtn{background:var(--field);border:1px solid var(--line);color:var(--pink);padding:14px 18px;display:flex;gap:4px;cursor:pointer}
+.hbtn.on{background:var(--pink);color:#12142a;border-color:var(--pink)}
+.search{position:relative}
+.search svg{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--mute)}
+.search input{padding-left:52px}
+.share{display:block;position:sticky;bottom:0;width:100%;background:var(--pink);color:#12142a;border:0;padding:22px;font:700 28px 'Barlow Condensed',sans-serif;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;z-index:900}
+.quest{display:flex;justify-content:space-between;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:14px 0}
+.quest .t{font-weight:500}
+.quest .s{color:var(--mute);font-size:15px;display:flex;gap:4px;align-items:center}
+.badge{font:600 15px 'Barlow Condensed',sans-serif;letter-spacing:.12em;text-transform:uppercase;padding:3px 9px;border:1px solid var(--line)}
+.badge.done{background:var(--pink);color:#12142a;border-color:var(--pink)}
+.mini{background:none;border:1px solid var(--line);padding:6px 10px;font:600 15px 'Barlow Condensed',sans-serif;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+.room{font-family:ui-monospace,Menlo,monospace;color:var(--pink);letter-spacing:.2em}
+.who{display:flex;gap:14px;align-items:center;margin:18px 0}
+.who .av{width:56px;height:56px}
+.sheet{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;z-index:2000}
+.sheet.on{display:flex}
+.sheet>div{background:var(--bg);width:100%;max-width:560px;margin:0 auto;padding:24px;border-top:3px solid var(--pink)}
+.link{word-break:break-all;background:var(--field);padding:12px;font-size:14px;max-height:110px;overflow:auto;margin:14px 0}
+.leaflet-control-attribution{font-size:11px}
+@media(max-width:420px){h2{font-size:52px}.types{gap:6px}}
+</style>
+</head>
+<body>
+
+<!-- RECEIVER -->
+<section id="rcv" class="hide">
+  <div class="mapbox"><div id="rmap"></div></div>
+  <div class="wrap pad">
+    <div class="eyebrow">Incoming quest</div>
+    <div class="who"><img id="r-av" class="av" alt=""><div><div id="r-from" style="font-weight:500"></div><div class="mute">for <span id="r-for"></span></div></div></div>
+    <h2 id="r-title"></h2>
+    <p id="r-desc" class="mute"></p>
+    <label>Reward</label>
+    <div class="row" style="display:flex;gap:12px;align-items:center">
+      <span id="r-type" class="tbtn on" style="width:56px;height:56px"></span>
+      <div id="r-hearts" class="hrt"></div>
+    </div>
+  </div>
+  <button class="share" id="r-done">Quest complete</button>
+</section>
+
+<!-- PASSED -->
+<section id="passed" class="hide">
+  <div class="wrap pad" style="text-align:center;padding-top:90px">
+    <div class="eyebrow">Quest update</div>
+    <h2>Quest passed</h2>
+    <p class="mute" id="p-text"></p>
+    <div id="p-hearts" class="hrt" style="justify-content:center;border:0"></div>
+    <p><button class="outline" id="p-back">Back to HQ</button></p>
+  </div>
+</section>
+
+<!-- CREATOR -->
+<section id="creator">
+  <div class="mapbox"><div id="map"></div><div class="hint" id="hint">Tap the map to drop the pin</div></div>
+  <div class="wrap pad">
+    <div class="eyebrow">Quest drop</div>
+    <h2>New quest</h2>
+    <div class="mute">Write the mission, drop a pin, and share it.</div>
+
+    <label for="from">Your name</label>
+    <input type="text" id="from" placeholder="Your name" maxlength="30">
+
+    <label for="partner">Partner's name</label>
+    <input type="text" id="partner" placeholder="Who is this quest for?" maxlength="30">
+
+    <label>Your profile pic <small>optional</small></label>
+    <div class="avrow">
+      <img id="av" class="av" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
+      <button class="outline" id="pick" type="button">Choose photo</button>
+      <input type="file" id="file" accept="image/*" class="hide">
+    </div>
+
+    <label for="title">Quest</label>
+    <input type="text" id="title" placeholder="Buy flowers" maxlength="60">
+    <div class="chips" id="chips"></div>
+
+    <label for="desc">Quest details</label>
+    <textarea id="desc" placeholder="Have some flowers delivered to the house." maxlength="240"></textarea>
+
+    <label>Type</label>
+    <div class="types" id="types"></div>
+
+    <label>Reward</label>
+    <div class="hrt" id="hearts"></div>
+
+    <label>Location</label>
+    <div class="search"><span id="mag"></span><input type="text" id="q" placeholder="Search a place, or tap the map"></div>
+
+    <h3>Sent quests</h3>
+    <div class="mute" style="font-size:15px;margin-bottom:6px">Room code <span class="room" id="room"></span> &nbsp;<button class="mini" id="newroom">New</button> <button class="mini" id="switch">Switch</button></div>
+    <div id="list"></div>
+  </div>
+  <button class="share" id="share">Share quest</button>
+</section>
+
+<!-- SHARE SHEET -->
+<div class="sheet" id="sheet"><div>
+  <div class="eyebrow" id="s-title"></div>
+  <p id="s-text" style="margin:8px 0 0"></p>
+  <div class="link" id="s-link"></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap">
+    <button class="outline" id="s-share">Share</button>
+    <button class="outline" id="s-copy">Copy link</button>
+    <button class="outline" id="s-close" style="border-color:var(--line);color:var(--mute)">Close</button>
+  </div>
+</div></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const KEY = 'chore-heist-v2';
+const enc = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const dec = s => JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))));
+const code = () => Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
+const base = () => location.href.split('#')[0];
+
+let state = {room:code(), name:'', partner:'', avatar:'', quests:[]};
+try { Object.assign(state, JSON.parse(localStorage.getItem(KEY)||'{}')); } catch(e){}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} };
+save();
+
+/* icons (original line art) */
+const IC = {
+  dollar:'<circle cx="12" cy="12" r="9"/><path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1 1.7 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6v2M12 16v2"/>',
+  dumbbell:'<path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/>',
+  car:'<path d="M4 16v-4l2-5h12l2 5v4zM4 16h16"/><circle cx="8" cy="17" r="1.5"/><circle cx="16" cy="17" r="1.5"/>',
+  shirt:'<path d="M8 4 3 7l2 4 3-1v10h8V10l3 1 2-4-5-3c-.5 1.5-2 2-4 2s-3.5-.5-4-2z"/>',
+  fork:'<path d="M6 3v7a2 2 0 0 0 4 0V3M8 12v9M17 3c-2 2-2 6 0 8v10"/>',
+  heart:'<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',
+  gift:'<rect x="3" y="8" width="18" height="4"/><path d="M12 8v13M5 12v9h14v-9M12 8C10 3 6 4 8 7M12 8c2-5 6-4 4-1"/>',
+  home:'<path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/>',
+  search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'
+};
+const svg = (k,s=22,fill) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="${fill?'currentColor':'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
+const TYPES = ['dollar','dumbbell','car','shirt','fork','heart','gift','home'];
+const hearts = n => Array.from({length:n},()=>svg('heart',22,true)).join('');
+const CHIPS = [
+  ['Flowers','gift','Have some flowers delivered to the house.'],
+  ['Coffee','fork','Grab a coffee on the way home.'],
+  ['Dessert','fork','Pick up something sweet.'],
+  ['Dinner','fork','Dinner is on you tonight.'],
+  ['Date night','heart','Plan a night out for two.'],
+  ['Pick them up','car','Be on time. Engine running.'],
+  ['Groceries','dollar','Hit the store. List is in the chat.'],
+  ['Walk','dumbbell','Take a walk together after dinner.']
+];
+
+/* maps */
+const TILES = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+const pinIcon = L.divIcon({className:'pin', html:'<span></span>', iconSize:[28,28], iconAnchor:[14,28]});
+function mkMap(el, la, ln, z){
+  const m = L.map(el,{zoomControl:false}).setView([la,ln], z);
+  L.tileLayer(TILES,{subdomains:'abcd',maxZoom:19,attribution:'&copy; OpenStreetMap &copy; CARTO'}).addTo(m);
+  return m;
+}
+
+/* creator state */
+let ty = 0, hn = 1, pinned = false, pos = {la:25.7907, ln:-80.13}, map, marker;
+
+function setPin(la, ln){
+  pos = {la, ln}; pinned = true;
+  if (marker) marker.setLatLng([la,ln]); else marker = L.marker([la,ln],{icon:pinIcon}).addTo(map);
+  $('hint').style.opacity = 0;
+}
+async function search(){
+  const q = $('q').value.trim(); if(!q) return;
+  try {
+    const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(q));
+    const j = await r.json();
+    if (j[0]) { const la=+j[0].lat, ln=+j[0].lon; map.setView([la,ln],15); setPin(la,ln); }
+    else alert('No results. Try another search or tap the map.');
+  } catch(e){ alert('Search failed. Tap the map instead.'); }
+}
+
+function renderTypes(){
+  $('types').innerHTML = TYPES.map((k,i)=>`<button class="tbtn ${i===ty?'on':''}" data-i="${i}" aria-label="${k}">${svg(k)}</button>`).join('');
+  $('types').querySelectorAll('button').forEach(b => b.onclick = () => { ty = +b.dataset.i; renderTypes(); });
+}
+function renderHearts(){
+  $('hearts').innerHTML = [1,2,3].map(n=>`<button class="hbtn ${n===hn?'on':''}" data-n="${n}">${hearts(n)}</button>`).join('');
+  $('hearts').querySelectorAll('button').forEach(b => b.onclick = () => { hn = +b.dataset.n; renderHearts(); });
+}
+function renderChips(){
+  $('chips').innerHTML = CHIPS.map((c,i)=>`<button class="chip" data-i="${i}">${svg(c[1],20)}${c[0]}</button>`).join('');
+  $('chips').querySelectorAll('button').forEach(b => b.onclick = () => {
+    const c = CHIPS[+b.dataset.i];
+    $('title').value = c[0]; $('desc').value = c[2]; ty = TYPES.indexOf(c[1]); renderTypes();
+  });
+}
+
+const pay = q => ({k:'q',id:q.id,room:q.room,f:q.f,p:q.p,a:q.a,t:q.t,d:q.d,y:q.y,h:q.h,la:q.la,ln:q.ln});
+const linkOf = q => base() + '#m=' + enc(pay(q));
+
+function renderList(){
+  const list = $('list'); list.textContent = '';
+  const mine = state.quests.filter(q=>q.room===state.room).reverse();
+  if (!mine.length) { list.className='mute'; list.textContent='Nothing sent yet.'; return; }
+  list.className = '';
+  mine.forEach(q => {
+    const row = document.createElement('div'); row.className = 'quest';
+    const left = document.createElement('div');
+    const t = document.createElement('div'); t.className='t'; t.textContent = q.t;
+    const s = document.createElement('div'); s.className='s'; s.append('For ' + q.p + ' ');
+    const h = document.createElement('span'); h.style.cssText='display:inline-flex;color:var(--pink)'; h.innerHTML = hearts(q.h); s.append(h);
+    left.append(t, s);
+    const right = document.createElement('div'); right.style.cssText='display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end';
+    const b = document.createElement('span'); b.className='badge'+(q.done?' done':''); b.textContent = q.done?'Passed':'Open';
+    right.append(b);
+    if (!q.done) { const m = document.createElement('button'); m.className='mini'; m.textContent='Done'; m.onclick=()=>{q.done=true;save();renderList();}; right.append(m); }
+    const l = document.createElement('button'); l.className='mini'; l.textContent='Link'; l.onclick=()=>openSheet('Quest link','Text this to '+q.p+'.',linkOf(q));
+    right.append(l);
+    row.append(left,right); list.append(row);
+  });
+}
+
+function openSheet(title, text, link){
+  $('s-title').textContent = title; $('s-text').textContent = text; $('s-link').textContent = link;
+  $('s-copy').textContent = 'Copy link';
+  $('s-copy').onclick = async () => { try { await navigator.clipboard.writeText(link); $('s-copy').textContent='Copied'; } catch(e){ prompt('Copy this link:', link); } };
+  $('s-share').onclick = () => navigator.share ? navigator.share({title:'Chore Heist', text, url:link}).catch(()=>{}) : $('s-copy').onclick();
+  $('sheet').classList.add('on');
+}
+$('s-close').onclick = () => $('sheet').classList.remove('on');
+
+/* creator wiring */
+$('mag').innerHTML = svg('search',20);
+$('from').value = state.name || ''; $('partner').value = state.partner || '';
+if (state.avatar) $('av').src = state.avatar;
+$('pick').onclick = () => $('file').click();
+$('file').onchange = e => {
+  const f = e.target.files[0]; if(!f) return;
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement('canvas'); c.width = c.height = 56;
+    const s = Math.min(img.width, img.height);
+    c.getContext('2d').drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,56,56);
+    state.avatar = c.toDataURL('image/jpeg',0.5); save(); $('av').src = state.avatar;
+    URL.revokeObjectURL(img.src);
+  };
+  img.src = URL.createObjectURL(f);
+};
+$('q').addEventListener('keydown', e => { if(e.key==='Enter') search(); });
+$('room').textContent = state.room;
+$('newroom').onclick = () => { state.room = code(); save(); $('room').textContent = state.room; renderList(); };
+$('switch').onclick = () => { const v = (prompt('Enter a room code') || '').trim().toUpperCase(); if(v){ state.room=v; save(); $('room').textContent=v; renderList(); } };
+$('share').onclick = () => {
+  const t = $('title').value.trim();
+  if (!t) { $('title').focus(); return alert('Give the quest a name.'); }
+  if (!pinned) return alert('Tap the map to drop the pin.');
+  state.name = $('from').value.trim(); state.partner = $('partner').value.trim(); save();
+  const q = {id:Date.now().toString(36)+Math.random().toString(36).slice(2,6), room:state.room,
+    f:state.name||'Someone', p:state.partner||'you', a:state.avatar||'', t, d:$('desc').value.trim(),
+    y:ty, h:hn, la:+pos.la.toFixed(5), ln:+pos.ln.toFixed(5), done:false};
+  state.quests.push(q); save(); renderList();
+  openSheet('Quest ready', 'Text this link to ' + q.p + '.', linkOf(q));
+};
+
+/* routing */
+function show(id){ ['rcv','passed','creator'].forEach(s => $(s).classList.toggle('hide', s!==id)); }
+function route(){
+  const h = location.hash.replace(/^#/,'');
+  if (!h.startsWith('m=')) { show('creator'); if (map) setTimeout(()=>map.invalidateSize(),50); return; }
+  let p; try { p = dec(h.slice(2)); } catch(e){ show('creator'); return; }
+  if (p.k === 'q') {
+    show('rcv');
+    $('r-from').textContent = p.f || 'Someone'; $('r-for').textContent = p.p || 'you';
+    $('r-title').textContent = p.t || ''; $('r-desc').textContent = p.d || '';
+    $('r-type').innerHTML = svg(TYPES[p.y] || 'heart'); $('r-hearts').innerHTML = '<span class="hbtn on">' + hearts(Math.min(3, Math.max(1, +p.h || 1))) + '</span>';
+    const av = $('r-av');
+    if (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.a || '')) av.src = p.a; else av.src = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+    setTimeout(() => {
+      if (window.rm) window.rm.remove();
+      window.rm = mkMap('rmap', +p.la, +p.ln, 15);
+      L.marker([+p.la, +p.ln], {icon:pinIcon}).addTo(window.rm);
+    }, 50);
+    $('r-done').onclick = () => openSheet('Quest passed', 'Send this link back so ' + (p.f || 'they') + ' can close the file.', base() + '#m=' + enc({k:'d', id:p.id, room:p.room}));
+  } else if (p.k === 'd') {
+    const q = state.quests.find(x => x.id === p.id);
+    show('passed');
+    if (q) { q.done = true; save(); $('p-text').textContent = '"' + q.t + '" is closed. Payout owed to ' + q.p + '.'; $('p-hearts').innerHTML = '<span class="hbtn on">' + hearts(q.h) + '</span>'; }
+    else { $('p-text').textContent = 'Quest passed, but this device has no record of it. Open the link on the device that sent the quest.'; $('p-hearts').innerHTML = ''; }
+    $('p-back').onclick = () => { history.replaceState(null,'',base()); renderList(); show('creator'); setTimeout(()=>map.invalidateSize(),50); };
+  } else show('creator');
+}
+
+renderTypes(); renderHearts(); renderChips(); renderList();
+map = mkMap('map', pos.la, pos.ln, 13);
+map.on('click', e => setPin(e.latlng.lat, e.latlng.lng));
+window.addEventListener('hashchange', route);
+route();
+</script>
+</body>
+</html>
