@@ -58,6 +58,15 @@ input::placeholder,textarea::placeholder{color:#7d84a3}
 .sheet>div{background:var(--bg);width:100%;max-width:560px;margin:0 auto;padding:24px;border-top:3px solid var(--pink)}
 .link{word-break:break-all;background:var(--field);padding:12px;font-size:14px;max-height:110px;overflow:auto;margin:14px 0}
 .leaflet-control-attribution{font-size:11px}
+.home{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;padding-bottom:12vh}
+.home .wrap{width:100%;padding:0 24px}
+.home h2{font-size:84px}
+.big{display:block;width:100%;margin-top:16px;padding:22px;font:700 30px 'Barlow Condensed',sans-serif;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;border:2px solid var(--line);background:none;color:#fff;border-radius:0}
+.big.pri{background:var(--pink);border-color:var(--pink);color:#12142a;margin-top:28px}
+.back{margin-top:16px}
+.back input{text-transform:uppercase}
+.back .outline{width:100%;margin-top:10px}
+.back .err{color:var(--pink);margin-top:8px;min-height:1.2em}
 .picked{color:var(--pink);font-weight:500;margin-top:12px;display:flex;gap:8px;align-items:center}
 .ready{border:1px solid #86e0a8;background:#22263d;padding:24px;margin-top:32px;scroll-margin:16px 0 100px}
 .ready h3{margin-top:0}
@@ -95,6 +104,22 @@ input::placeholder,textarea::placeholder{color:#7d84a3}
     <p class="mute" id="p-text"></p>
     <div id="p-hearts" class="hrt" style="justify-content:center;border:0"></div>
     <p><button class="outline" id="p-back">Back to HQ</button></p>
+  </div>
+</section>
+
+<!-- HOME -->
+<section id="home" class="home hide">
+  <div class="wrap">
+    <div class="eyebrow" style="color:var(--pink)">Quest drop</div>
+    <h2>Send a quest</h2>
+    <button class="big pri" id="h-new" type="button">New quest</button>
+    <button class="big" id="h-back" type="button">Coming back</button>
+    <div class="back hide" id="h-form">
+      <label for="h-code" style="margin-top:10px">Pairing code</label>
+      <input type="text" id="h-code" placeholder="CH-XXXX-XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="off" spellcheck="false">
+      <div class="err" id="h-err"></div>
+      <button class="outline" id="h-go" type="button">Open my quests</button>
+    </div>
   </div>
 </section>
 
@@ -328,23 +353,25 @@ function openRoom(v){
   if (changed) watch();
 }
 $('newroom').onclick = () => openRoom(code());
-$('switch').onclick = async () => {
-  const v = (prompt('Enter a pairing code') || '').trim().toUpperCase(); if(!v) return;
-  if (state.rooms[v]) return openRoom(v);
-  if (!isCode(v)) return alert('That code does not look right.');
+async function joinCode(v, say){
+  v = (v || '').trim().toUpperCase(); if(!v) return false;
+  if (state.rooms[v]) { openRoom(v); return true; }
+  if (!isCode(v)) { say('That code does not look right.'); return false; };
   const c = await cloud;
-  if (!c) return alert('Sync is off, so only codes saved on this phone work.');
+  if (!c) { say('Sync is off, so only codes saved on this phone work.'); return false; };
   let found;
   try { found = (await c.getDocsFromServer(c.collection(c.db,'rooms',v,'quests'))).docs.map(d=>d.data()); }
-  catch(e){ return alert('Could not reach the room. Check your connection.'); }
-  if (!found.length) return alert('No quests found for that code.');
+  catch(e){ { say('Could not reach the room. Check your connection.'); return false; }; }
+  if (!found.length) { say('No quests found for that code.'); return false; };
   openRoom(v);
   const last = found.sort((x,y)=>y.at-x.at)[0];
   const me = confirm('Are you ' + last.f + '? OK for yes, Cancel if you are ' + last.p + '.');
   state.name = me ? last.f : last.p; state.partner = me ? last.p : last.f;
   state.avatar = me ? last.a : (found.find(q=>q.f===state.name)||{}).a || '';
   openRoom(v);
-};
+  return true;
+}
+$('switch').onclick = async () => { const v = prompt('Enter a pairing code'); if (v) await joinCode(v, alert); };
 $('share').onclick = () => {
   const t = $('title').value.trim();
   if (!t) { $('title').focus(); return alert('Give the quest a name.'); }
@@ -385,7 +412,7 @@ const cloud = !syncOn ? Promise.resolve(null) : (async () => {
   const app = A.initializeApp(FIREBASE_CONFIG);
   await U.signInAnonymously(U.getAuth(app));
   return {...F, db: F.getFirestore(app)};
-})().catch(e => { console.error(e); status('Sync could not start. Reload to retry.'); return null; });
+})().catch(e => { console.error(e); status('Sync could not start: ' + (e.code || e.message)); return null; });
 const ref = (c, q) => c.doc(c.db, 'rooms', q.room, 'quests', q.id);
 
 async function upload(q){
@@ -424,7 +451,7 @@ async function receive(p){
   const finished = () => { btn.textContent = 'Quest passed'; btn.disabled = true; };
   const sendBack = () => openSheet('Quest passed', 'Send this link back so ' + (p.f || 'they') + ' can close the file.', base() + '#m=' + enc({k:'d', id:p.id, room:p.room}));
   btn.textContent = 'Quest complete'; btn.disabled = false; btn.onclick = sendBack;
-  $('r-hq').onclick = () => { history.replaceState(null,'',base()); route(); };
+  $('r-hq').onclick = enter;
   if (stopOne) stopOne();
   if (!syncOn || !isCode(p.room)) return;
   if (p.room !== state.room && (!state.quests.some(q => q.room === state.room) || confirm('Pair this phone with ' + p.f + '?'))) {
@@ -446,10 +473,12 @@ async function receive(p){
 }
 
 /* routing */
-function show(id){ ['rcv','passed','creator'].forEach(s => $(s).classList.toggle('hide', s!==id)); }
+let entered = false;
+function enter(){ entered = true; history.replaceState(null,'',base()); show('creator'); setTimeout(()=>map.invalidateSize(),50); window.scrollTo(0,0); }
+function show(id){ ['home','rcv','passed','creator'].forEach(s => $(s).classList.toggle('hide', s!==id)); }
 function route(){
   const h = location.hash.replace(/^#/,'');
-  if (!h.startsWith('m=')) { show('creator'); if (map) setTimeout(()=>map.invalidateSize(),50); return; }
+  if (!h.startsWith('m=')) { if (!entered) { show('home'); return; } show('creator'); if (map) setTimeout(()=>map.invalidateSize(),50); return; }
   let p; try { p = dec(h.slice(2)); } catch(e){ show('creator'); return; }
   if (p.k === 'q') {
     show('rcv');
@@ -469,13 +498,26 @@ function route(){
     show('passed');
     if (q) { markDone(q); $('p-text').textContent = '"' + q.t + '" is closed. Payout owed to ' + q.p + '.'; $('p-hearts').innerHTML = '<span class="hbtn on">' + hearts(q.h) + '</span>'; }
     else { $('p-text').textContent = 'Quest passed, but this device has no record of it. Open the link on the device that sent the quest.'; $('p-hearts').innerHTML = ''; }
-    $('p-back').onclick = () => { history.replaceState(null,'',base()); renderList(); show('creator'); setTimeout(()=>map.invalidateSize(),50); };
+    $('p-back').onclick = () => { renderList(); enter(); };
   } else show('creator');
 }
 
 renderTypes(); renderHearts(); renderChips(); renderList();
 map = mkMap('map', pos.la, pos.ln, 13);
 map.on('click', e => setPin(e.latlng.lat, e.latlng.lng));
+$('h-new').onclick = enter;
+$('h-back').onclick = () => {
+  $('h-form').classList.toggle('hide');
+  if (!$('h-form').classList.contains('hide')) { $('h-code').value = state.quests.some(q => q.room === state.room) ? state.room : ''; $('h-code').focus(); }
+};
+$('h-go').onclick = async () => {
+  $('h-err').textContent = '';
+  $('h-go').disabled = true;
+  const ok = await joinCode($('h-code').value, t => $('h-err').textContent = t);
+  $('h-go').disabled = false;
+  if (ok) enter();
+};
+$('h-code').addEventListener('keydown', e => { if (e.key === 'Enter') $('h-go').click(); });
 window.addEventListener('hashchange', route);
 watch();
 route();
