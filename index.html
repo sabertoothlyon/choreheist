@@ -406,6 +406,7 @@ async function joinCode(v, say){
 $('switch').onclick = async () => { const v = prompt('Enter a pairing code'); if (v) await joinCode(v, alert); };
 $('clear').onclick = () => {
   $('title').value = ''; $('desc').value = ''; $('q').value = '';
+  $('from').value = ''; $('partner').value = ''; state.name = ''; state.partner = ''; save(); renderList();
   ty = 0; hn = 1; renderTypes(); renderHearts();
   pinned = false; if (marker) { map.removeLayer(marker); marker = null; }
   $('picked').classList.add('hide'); $('hint').style.opacity = 1; $('ready').classList.add('hide');
