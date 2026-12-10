@@ -85,7 +85,7 @@ input::placeholder,textarea::placeholder{color:#7d84a3}
   <div class="mapbox"><div id="rmap"></div></div>
   <div class="wrap pad">
     <div class="eyebrow">Incoming quest</div>
-    <div class="who"><img id="r-av" class="av" alt=""><div><div id="r-from" style="font-weight:500"></div><div class="mute">for <span id="r-for"></span></div></div></div>
+    <div class="who"><img id="r-av" class="av" alt=""><div><div id="r-from" style="font-weight:500"></div><div class="mute">would appreciate this</div></div></div>
     <h2 id="r-title"></h2>
     <p id="r-desc" class="mute"></p>
     <label>Reward</label>
@@ -329,7 +329,7 @@ function renderList(){
     const left = document.createElement('div');
     const t = document.createElement('div'); t.className='t'; t.textContent = q.t;
     const s = document.createElement('div'); s.className='s'; const sent = q.mine || q.f === state.name;
-    s.append(sent ? 'For ' + q.p + ' ' : 'From ' + q.f + ' ');
+    s.append(sent ? 'You would appreciate this from ' + q.p + ' ' : q.f + ' would appreciate this ');
     const h = document.createElement('span'); h.style.cssText='display:inline-flex;color:var(--pink)'; h.innerHTML = hearts(q.h); s.append(h);
     left.append(t, s);
     const right = document.createElement('div'); right.style.cssText='display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end';
@@ -522,7 +522,7 @@ function route(){
   if (!p) { show(entered ? 'creator' : 'home'); return; }
   if (p.k === 'q') {
     show('rcv');
-    $('r-from').textContent = p.f || 'Someone'; $('r-for').textContent = p.p || 'you';
+    $('r-from').textContent = p.f || 'Someone';
     $('r-title').textContent = p.t || ''; $('r-desc').textContent = p.d || '';
     $('r-type').innerHTML = svg(TYPES[p.y] || 'heart'); $('r-hearts').innerHTML = '<span class="hbtn on">' + hearts(Math.min(3, Math.max(1, +p.h || 1))) + '</span>';
     const av = $('r-av');
