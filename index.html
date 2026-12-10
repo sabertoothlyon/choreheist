@@ -145,6 +145,7 @@ input::placeholder,textarea::placeholder{color:#7d84a3}
       <button class="outline" id="pick" type="button">Choose photo</button>
       <input type="file" id="file" accept="image/*" class="hide">
     </div>
+    <div style="margin-top:10px"><button class="textbtn hide" id="unpick" type="button">Remove photo</button></div>
 
     <label for="title">Quest</label>
     <input type="text" id="title" placeholder="Buy flowers" maxlength="60">
@@ -162,6 +163,7 @@ input::placeholder,textarea::placeholder{color:#7d84a3}
     <label>Location</label>
     <div class="search"><span id="mag"></span><input type="text" id="q" placeholder="Search a place, or tap the map"></div>
     <div class="picked hide" id="picked"></div>
+    <p><button class="outline" id="clear" type="button" style="border-color:var(--line);color:var(--mute)">Clear fields</button></p>
 
     <div class="ready hide" id="ready">
       <h3 id="c-title">Link copied</h3>
@@ -361,7 +363,7 @@ $('file').onchange = e => {
     const c = document.createElement('canvas'); c.width = c.height = 56;
     const s = Math.min(img.width, img.height);
     c.getContext('2d').drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,56,56);
-    state.avatar = c.toDataURL('image/jpeg',0.5); save(); $('av').src = state.avatar;
+    state.avatar = c.toDataURL('image/jpeg',0.5); save(); syncAv();
     URL.revokeObjectURL(img.src);
   };
   img.src = URL.createObjectURL(f);
@@ -369,13 +371,16 @@ $('file').onchange = e => {
 $('q').addEventListener('keydown', e => { if(e.key==='Enter') search(); });
 $('room').textContent = state.room;
 const BLANK = $('av').getAttribute('src');
+function syncAv(){ $('av').src = state.avatar || BLANK; $('unpick').classList.toggle('hide', !state.avatar); }
+syncAv();
+$('unpick').onclick = () => { state.avatar = ''; $('file').value = ''; save(); syncAv(); };
 function openRoom(v){
   const changed = v !== state.room;
   save();
   const r = state.rooms[v] || {name:state.name, partner:state.partner, avatar:state.avatar};
   Object.assign(state, r, {room:v}); save();
   $('from').value = state.name || ''; $('partner').value = state.partner || '';
-  $('av').src = state.avatar || BLANK;
+  syncAv();
   $('room').textContent = v; $('ready').classList.add('hide'); renderList();
   if (changed) watch();
 }
@@ -399,6 +404,12 @@ async function joinCode(v, say){
   return true;
 }
 $('switch').onclick = async () => { const v = prompt('Enter a pairing code'); if (v) await joinCode(v, alert); };
+$('clear').onclick = () => {
+  $('title').value = ''; $('desc').value = ''; $('q').value = '';
+  ty = 0; hn = 1; renderTypes(); renderHearts();
+  pinned = false; if (marker) { map.removeLayer(marker); marker = null; }
+  $('picked').classList.add('hide'); $('hint').style.opacity = 1; $('ready').classList.add('hide');
+};
 $('share').onclick = () => {
   const t = $('title').value.trim();
   if (!t) { $('title').focus(); return alert('Give the quest a name.'); }
