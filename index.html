@@ -425,6 +425,9 @@ const FIREBASE_CONFIG = {
   appId: '1:993218604999:web:e548ac94fd43f7a94233e2'
 };
 const $ = id => document.getElementById(id);
+/* Optional features (map, evil theme, presets, camera, sync) init through safe():
+   a failure in any of them must never take down the core quest flow. */
+const safe = fn => { try { return fn(); } catch(e){ console.error(e); } };
 const KEY = 'chore-heist-v2';
 const enc = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const dec = s => JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))));
@@ -455,6 +458,8 @@ function safeQuest(o){
 
 let state = {room:code(), name:'', partner:'', avatar:'', quests:[]};
 try { Object.assign(state, JSON.parse(localStorage.getItem(KEY)||'{}')); } catch(e){}
+if (!Array.isArray(state.quests)) state.quests = [];
+if (!state.rooms || typeof state.rooms !== 'object' || Array.isArray(state.rooms)) state.rooms = {};
 if (!isCode(state.room)) {
   const old = state.room; state.room = code();
   state.quests.forEach(q => { if (q.room === old) { q.room = state.room; q.mine = true; } });
@@ -474,7 +479,9 @@ let formAccent = evil ? '#e63946' : '#f564a9', accentTouched = false;
 let formIcon = evil ? 'bone' : 'heart', iconTouched = false;
 let formTag = '', formPhoto = '';
 let currentQuest = null, lastPassed = null, receiverDone = false;
-const L = (n, e) => evil ? e : n;
+/* lbl = normal/evil label picker. Never name this L: that is Leaflet's global,
+   and shadowing it killed the whole script wherever Leaflet actually loaded. */
+const lbl = (n, e) => evil ? e : n;
 const rewardIconOf = q => (q && q.i) || (evil ? 'bone' : 'heart');
 const accentOf = q => (q && q.c) || (evil ? '#e63946' : '#f564a9');
 
@@ -518,12 +525,14 @@ const PRESETS = [
 
 /* maps */
 const TILES = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=cb1_5n3p_1_000fa9b515af489ebb69a805';
-const pinIcon = window.L ? L.divIcon({className:'pin', html:'<span></span>', iconSize:[28,28], iconAnchor:[14,28]}) : null;
+const pinIcon = safe(() => window.L ? window.L.divIcon({className:'pin', html:'<span></span>', iconSize:[28,28], iconAnchor:[14,28]}) : null) || null;
 function mkMap(el, la, ln, z){
   if (!window.L) return null;
-  const m = L.map(el,{zoomControl:false}).setView([la,ln], z);
-  L.tileLayer(TILES,{subdomains:'abcd',maxZoom:19,attribution:'&copy; OpenStreetMap &copy; CARTO'}).addTo(m);
-  return m;
+  return safe(() => {
+    const m = window.L.map(el,{zoomControl:false}).setView([la,ln], z);
+    window.L.tileLayer(TILES,{subdomains:'abcd',maxZoom:19,attribution:'&copy; OpenStreetMap &copy; CARTO'}).addTo(m);
+    return m;
+  }) || null;
 }
 
 /* creator state */
@@ -540,7 +549,7 @@ function locate(){
 function setPin(la, ln, label){
   $('picked').innerHTML = svg('pin',20); $('picked').append(label || 'Dropped pin'); $('picked').classList.remove('hide');
   pos = {la, ln}; pinned = true; state.view = view = {la, ln, z:Math.max(map ? map.getZoom() : 13, 13)}; save();
-  if (map && window.L) { if (marker) marker.setLatLng([la,ln]); else marker = L.marker([la,ln],{icon:pinIcon}).addTo(map); }
+  if (map && window.L) safe(() => { if (marker) marker.setLatLng([la,ln]); else marker = window.L.marker([la,ln],{icon:pinIcon}).addTo(map); });
   $('hint').style.opacity = 0;
 }
 async function search(){
@@ -549,8 +558,8 @@ async function search(){
     const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(q));
     const j = await r.json();
     if (j[0]) { const la=+j[0].lat, ln=+j[0].lon; if (map) map.setView([la,ln],15); setPin(la,ln,j[0].display_name.split(',')[0]); }
-    else toast(L('No results. Try another search or tap the map.','No such place in the realm. Tap the map instead.'));
-  } catch(e){ toast(L('Search failed. Tap the map instead.','Search failed. Tap the map, minion.')); }
+    else toast(lbl('No results. Try another search or tap the map.','No such place in the realm. Tap the map instead.'));
+  } catch(e){ toast(lbl('Search failed. Tap the map instead.','Search failed. Tap the map, minion.')); }
 }
 
 function renderTypes(){
@@ -587,7 +596,7 @@ function questRow(q){
   t.append(q.t);
   if (q.g) { const tg = document.createElement('span'); tg.className='tagbadge'; tg.style.cssText='margin-left:8px;background:'+accentOf(q); tg.textContent=q.g; t.append(tg); }
   const s = document.createElement('div'); s.className='s'; const sent = q.mine || q.f === state.name;
-  s.append(sent ? L('You would appreciate this from ','You demand this from ') + q.p + ' ' : q.f + L(' would appreciate this ',' demands this '));
+  s.append(sent ? lbl('You would appreciate this from ','You demand this from ') + q.p + ' ' : q.f + lbl(' would appreciate this ',' demands this '));
   const h = document.createElement('span'); h.style.cssText='display:inline-flex;color:'+accentOf(q); h.innerHTML = hearts(q.h, rewardIconOf(q)); s.append(h);
   left.append(t);
   if (q.d) { const n = document.createElement('div'); n.className = 'n'; n.textContent = q.d; left.append(n); }
@@ -596,11 +605,11 @@ function questRow(q){
   const right = document.createElement('div'); right.style.cssText='display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end';
   const b = document.createElement('span'); b.className='badge'+(q.done?' done':'');
   if (q.done && q.c) { b.style.background=q.c; b.style.borderColor=q.c; }
-  b.textContent = q.done ? L('Passed','Labor done') : (!sent && !q.seen ? L('New','Fresh orders') : L('Open','Pending'));
+  b.textContent = q.done ? lbl('Passed','Labor done') : (!sent && !q.seen ? lbl('New','Fresh orders') : lbl('Open','Pending'));
   right.append(b);
-  if (!q.done) { const m = document.createElement('button'); m.className='mini'; m.textContent=L('Done','Obeyed'); m.onclick=()=>markDone(q); right.append(m); }
-  const pr = document.createElement('button'); pr.className='mini'; pr.textContent=L('Proof','Evidence'); pr.onclick=()=>openCam(q, q.done ? 'passed' : 'custom'); right.append(pr);
-  const l = document.createElement('button'); l.className='mini'; l.textContent='Link'; l.onclick=()=>openSheet(L('Quest link','Labor link'), L('Text this to ','Send these orders to ')+q.p+'.', linkOf(q));
+  if (!q.done) { const m = document.createElement('button'); m.className='mini'; m.textContent=lbl('Done','Obeyed'); m.onclick=()=>markDone(q); right.append(m); }
+  const pr = document.createElement('button'); pr.className='mini'; pr.textContent=lbl('Proof','Evidence'); pr.onclick=()=>openCam(q, q.done ? 'passed' : 'custom'); right.append(pr);
+  const l = document.createElement('button'); l.className='mini'; l.textContent='Link'; l.onclick=()=>openSheet(lbl('Quest link','Labor link'), lbl('Text this to ','Send these orders to ')+q.p+'.', linkOf(q));
   if (sent) right.append(l);
   else { const v = document.createElement('button'); v.className = 'mini'; v.textContent = 'View'; v.onclick = () => { q.seen = true; save(); location.hash = 'm=' + enc(pay(q)); }; right.append(v); }
   row.append(left,right); return row;
@@ -609,11 +618,11 @@ function renderList(){
   const mine = state.quests.filter(q=>q.room===state.room).reverse();
   const open = mine.filter(q=>!q.done), done = mine.filter(q=>q.done);
   const list = $('list'); list.textContent = '';
-  if (!open.length) { list.className='mute'; list.textContent = mine.length ? L('No open quests. All clear.','No pending labor. The minion rests... for now.') : L('No quests yet.','No labor assigned yet.'); }
+  if (!open.length) { list.className='mute'; list.textContent = mine.length ? lbl('No open quests. All clear.','No pending labor. The minion rests... for now.') : lbl('No quests yet.','No labor assigned yet.'); }
   else { list.className=''; open.forEach(q => list.append(questRow(q))); }
-  $('passed-head').textContent = L('Passed','Labor complete') + ' (' + done.length + ')';
+  $('passed-head').textContent = lbl('Passed','Labor complete') + ' (' + done.length + ')';
   const pl = $('passed-list'); pl.textContent = '';
-  if (!done.length) { pl.className='mute'; pl.textContent = L('Nothing passed yet.','No labor completed yet.'); }
+  if (!done.length) { pl.className='mute'; pl.textContent = lbl('Nothing passed yet.','No labor completed yet.'); }
   else { pl.className=''; done.forEach(q => pl.append(questRow(q))); }
   renderProgress();
 }
@@ -621,7 +630,7 @@ function renderList(){
 function openSheet(title, text, link){
   $('s-title').textContent = title; $('s-text').textContent = text; $('s-link').textContent = link;
   $('s-copy').textContent = 'Copy link';
-  $('s-copy').onclick = async () => { try { await navigator.clipboard.writeText(link); $('s-copy').textContent='Copied'; } catch(e){ ask({title:L('Copy this link','Copy these orders'), input:link, readonly:true, ok:'Done'}); } };
+  $('s-copy').onclick = async () => { try { await navigator.clipboard.writeText(link); $('s-copy').textContent='Copied'; } catch(e){ ask({title:lbl('Copy this link','Copy these orders'), input:link, readonly:true, ok:'Done'}); } };
   $('s-share').onclick = () => navigator.share ? navigator.share({title:'Chore Heist', text, url:link}).catch(()=>{}) : $('s-copy').onclick();
   $('sheet').classList.add('on');
 }
@@ -673,13 +682,13 @@ async function joinCode(v, say){
   if (!found.length) { say('No quests found for that code.'); return false; };
   openRoom(v);
   const last = found.sort((x,y)=>y.at-x.at)[0];
-  const me = await ask({title:L('Who are you?','Identify yourself'), text:L('This room has quests between ','This ledger binds ') + last.f + ' and ' + last.p + '.', ok:"I'm " + last.f, cancel:"I'm " + last.p});
+  const me = await ask({title:lbl('Who are you?','Identify yourself'), text:lbl('This room has quests between ','This ledger binds ') + last.f + ' and ' + last.p + '.', ok:"I'm " + last.f, cancel:"I'm " + last.p});
   state.name = me ? last.f : last.p; state.partner = me ? last.p : last.f;
   state.avatar = me ? last.a : (found.find(q=>q.f===state.name)||{}).a || '';
   openRoom(v);
   return true;
 }
-$('switch').onclick = async () => { const v = await ask({title:L('Join a room','Join the lair'), text:L('Enter a pairing code','Enter the pairing code'), input:'', placeholder:'CH-XXXX-XXXX-XXXX-XXXX', ok:L('Join','Enter'), cancel:'Cancel'}); if (v) await joinCode(v, t => toast(t)); };
+$('switch').onclick = async () => { const v = await ask({title:lbl('Join a room','Join the lair'), text:lbl('Enter a pairing code','Enter the pairing code'), input:'', placeholder:'CH-XXXX-XXXX-XXXX-XXXX', ok:lbl('Join','Enter'), cancel:'Cancel'}); if (v) await joinCode(v, t => toast(t)); };
 $('clear').onclick = () => {
   $('title').value = ''; $('desc').value = ''; $('q').value = '';
   $('bonus').value = ''; $('letter').value = ''; formTag = ''; formPhoto = ''; presetOn = -1;
@@ -692,7 +701,7 @@ $('clear').onclick = () => {
 };
 $('share').onclick = () => {
   const t = $('title').value.trim();
-  if (!t) { $('title').focus(); toast(L('Give the quest a name.','Name the assignment, overlord.')); return; }
+  if (!t) { $('title').focus(); toast(lbl('Give the quest a name.','Name the assignment, overlord.')); return; }
   state.name = $('from').value.trim(); state.partner = $('partner').value.trim(); save();
   const q = {id:Date.now().toString(36)+Math.random().toString(36).slice(2,6), room:state.room,
     f:state.name||'Someone', p:state.partner||'you', a:state.avatar||'', t, d:$('desc').value.trim(),
@@ -714,11 +723,11 @@ async function showReady(link){
   $('c-copy').textContent = navigator.share ? 'Send link' : 'Copy link';
   $('c-copy').onclick = async () => {
     if (navigator.share) return navigator.share({title:'Chore Heist', url:link}).catch(()=>{});
-    if (await copy(link)) $('c-title').textContent = 'Link copied'; else ask({title:L('Copy this link','Copy these orders'), input:link, readonly:true, ok:'Done'});
+    if (await copy(link)) $('c-title').textContent = 'Link copied'; else ask({title:lbl('Copy this link','Copy these orders'), input:link, readonly:true, ok:'Done'});
   };
-  $('c-copycode').onclick = async () => { if (await copy(state.room)) $('c-copycode').textContent = 'Copied'; else ask({title:L('Copy this code','Copy this code'), input:state.room, readonly:true, ok:'Done'}); };
+  $('c-copycode').onclick = async () => { if (await copy(state.room)) $('c-copycode').textContent = 'Copied'; else ask({title:lbl('Copy this code','Copy this code'), input:state.room, readonly:true, ok:'Done'}); };
   $('ready').classList.remove('hide');
-  $('ready').scrollIntoView({behavior:'smooth', block:'start'});
+  safe(() => $('ready').scrollIntoView({behavior:'smooth', block:'start'}));
 }
 
 /* live sync */
@@ -769,15 +778,15 @@ let stopOne;
 async function receive(p){
   const btn = $('r-done');
   currentQuest = p; receiverDone = false;
-  const finished = () => { receiverDone = true; btn.textContent = L('Quest passed','Labor complete'); btn.disabled = true; };
-  const sendBack = () => openSheet(L('Quest passed','Labor complete'), L('Send this link back so ','Send this evidence back so ') + (p.f || 'they') + L(' can close the file.',' can close the file.'), base() + '#m=' + enc({k:'d', id:p.id, room:p.room}));
-  btn.textContent = L('Quest complete','Labor complete'); btn.disabled = false;
+  const finished = () => { receiverDone = true; btn.textContent = lbl('Quest passed','Labor complete'); btn.disabled = true; };
+  const sendBack = () => openSheet(lbl('Quest passed','Labor complete'), lbl('Send this link back so ','Send this evidence back so ') + (p.f || 'they') + lbl(' can close the file.',' can close the file.'), base() + '#m=' + enc({k:'d', id:p.id, room:p.room}));
+  btn.textContent = lbl('Quest complete','Labor complete'); btn.disabled = false;
   btn.onclick = () => { finished(); celebrate(p); sendBack(); };
   $('r-hq').onclick = enter;
   $('r-proof').onclick = () => openCam(p, 'passed');
   if (stopOne) stopOne();
   if (!syncOn || !isCode(p.room)) return;
-  if (p.room !== state.room && await ask({title:L('Pair this phone?','Join the lair?'), text:L('Pair this phone with ','Bind this phone to ') + p.f + L('? This joins their quest room.','? This joins their labor ledger.'), ok:L('Pair this phone','Bind it'), cancel:'Not now'})) {
+  if (p.room !== state.room && await ask({title:lbl('Pair this phone?','Join the lair?'), text:lbl('Pair this phone with ','Bind this phone to ') + p.f + lbl('? This joins their quest room.','? This joins their labor ledger.'), ok:lbl('Pair this phone','Bind it'), cancel:'Not now'})) {
     openRoom(p.room);
     state.name = p.p; state.partner = p.f; save();
     $('from').value = state.name; $('partner').value = state.partner;
@@ -785,13 +794,13 @@ async function receive(p){
   const c = await cloud; if (!c || location.hash.indexOf('#m=') !== 0) return;
   stopOne = c.onSnapshot(ref(c,p), d => { if (d.exists() && d.data().done) finished(); }, e => console.error(e));
   btn.onclick = async () => {
-    btn.disabled = true; btn.textContent = L('Sending...','Reporting to the overlord...');
+    btn.disabled = true; btn.textContent = lbl('Sending...','Reporting to the overlord...');
     const timeout = new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 8000));
     try {
       await Promise.race([c.updateDoc(ref(c,p), {done:true}), timeout]);
       const q = state.quests.find(x => x.id === p.id); if (q) { q.done = true; save(); renderList(); }
       finished(); celebrate(p);
-    } catch(e) { console.error(e); btn.disabled = false; btn.textContent = L('Quest complete','Labor complete'); sendBack(); }
+    } catch(e) { console.error(e); btn.disabled = false; btn.textContent = lbl('Quest complete','Labor complete'); sendBack(); }
   };
 }
 
@@ -836,15 +845,14 @@ function applyEvil(){
   document.querySelectorAll('[data-e]').forEach(el => { el.textContent = evil ? el.dataset.e : el.dataset.n; });
   if (!accentTouched) formAccent = evil ? '#e63946' : '#f564a9';
   if (!iconTouched) formIcon = evil ? 'bone' : 'heart';
-  renderChips(); renderTypes(); renderHearts(); renderSwatches(); renderIconRow(); renderTags();
-  renderList(); updatePreview();
+  [renderChips, renderTypes, renderHearts, renderSwatches, renderIconRow, renderTags, renderList, updatePreview].forEach(fn => safe(fn));
   if (currentQuest) {
     $('r-type').innerHTML = typeIcon(currentQuest.y);
     $('r-hearts').innerHTML = '<span class="hbtn on">' + hearts(currentQuest.h, rewardIconOf(currentQuest)) + '</span>';
     $('rcv').style.setProperty('--acc', accentOf(currentQuest));
     const btn = $('r-done');
     if (!btn.textContent.startsWith('Sending') && !btn.textContent.startsWith('Reporting'))
-      btn.textContent = receiverDone ? L('Quest passed','Labor complete') : L('Quest complete','Labor complete');
+      btn.textContent = receiverDone ? lbl('Quest passed','Labor complete') : lbl('Quest complete','Labor complete');
   }
   if (lastPassed) $('p-hearts').innerHTML = '<span class="hbtn on">' + hearts(lastPassed.h, rewardIconOf(lastPassed)) + '</span>';
   if (camQuest && !$('cam').classList.contains('hide')) renderCam();
@@ -852,9 +860,9 @@ function applyEvil(){
 $('evil').onchange = e => {
   evil = e.target.checked;
   try { localStorage.setItem('chore-heist-evil', evil ? '1' : '0'); } catch(err){}
-  applyEvil();
+  safe(applyEvil);
   const r = $('evil-toggle').getBoundingClientRect();
-  burst(r.left + r.width/2, r.bottom + 10, evil ? 'skull' : 'heart', evil ? '#ff2e3e' : '#f564a9');
+  safe(() => burst(r.left + r.width/2, r.bottom + 10, evil ? 'skull' : 'heart', evil ? '#ff2e3e' : '#f564a9'));
 };
 
 /* ================= Card customization ================= */
@@ -886,10 +894,10 @@ function updatePreview(){
   $('pv-tag').classList.toggle('hide', !formTag); $('pv-tag').textContent = formTag;
   const ph = $('pv-photo');
   if (formPhoto) { ph.src = formPhoto; ph.classList.remove('hide'); } else { ph.removeAttribute('src'); ph.classList.add('hide'); }
-  $('pv-title').textContent = $('title').value.trim() || L('Your quest','Your assignment');
+  $('pv-title').textContent = $('title').value.trim() || lbl('Your quest','Your assignment');
   $('pv-desc').textContent = $('desc').value.trim();
   $('pv-reward').innerHTML = hearts(hn, formIcon);
-  $('pv-who').textContent = L('From ','Overlord: ') + ($('from').value.trim() || 'you') + '  ·  ' + L('For ','Minion: ') + ($('partner').value.trim() || 'them');
+  $('pv-who').textContent = lbl('From ','Overlord: ') + ($('from').value.trim() || 'you') + '  ·  ' + lbl('For ','Minion: ') + ($('partner').value.trim() || 'them');
   $('pv-bonus').classList.toggle('hide', !$('bonus').value.trim()); $('pv-bonus').textContent = $('bonus').value.trim();
   $('pv-letter').classList.toggle('hide', !$('letter').value.trim()); $('pv-letter').textContent = $('letter').value.trim();
 }
@@ -920,7 +928,7 @@ $('attach-file').onchange = e => {
       if (out.length <= 14000) break;
     }
     URL.revokeObjectURL(img.src);
-    if (out.length > 15500) { toast(L('That photo is too detailed to travel in a link. Try another.','That evidence is too detailed to travel in a link. Try another.')); return; }
+    if (out.length > 15500) { toast(lbl('That photo is too detailed to travel in a link. Try another.','That evidence is too detailed to travel in a link. Try another.')); return; }
     formPhoto = out; syncAttach(); updatePreview();
   };
   img.src = URL.createObjectURL(f);
@@ -938,14 +946,14 @@ function renderProgress(){
   $('prog-num').textContent = st.earned + ' ' + word;
   const pct = st.total ? Math.round(st.done / st.total * 100) : 0;
   $('prog-label').textContent = st.total
-    ? st.done + ' of ' + st.total + L(' quests passed',' assignments complete') + ' · ' + pct + '%'
-    : L('No quests yet. Send the first one.','No labor yet. Assign the first task.');
+    ? st.done + ' of ' + st.total + lbl(' quests passed',' assignments complete') + ' · ' + pct + '%'
+    : lbl('No quests yet. Send the first one.','No labor yet. Assign the first task.');
   $('prog-fill').style.width = pct + '%';
   $('prog-bar').setAttribute('aria-valuenow', pct);
   $('home-stats-ic').innerHTML = svg(cur, 22, true);
   $('home-stats-text').textContent = st.total
-    ? st.earned + ' ' + word + L(' earned',' collected') + ' · ' + st.done + '/' + st.total + L(' passed',' complete')
-    : '0 ' + word + L(' earned · first quest awaits',' collected · first assignment awaits');
+    ? st.earned + ' ' + word + lbl(' earned',' collected') + ' · ' + st.done + '/' + st.total + lbl(' passed',' complete')
+    : '0 ' + word + lbl(' earned · first quest awaits',' collected · first assignment awaits');
   $('home-prog-fill').style.width = pct + '%';
 }
 function burst(x, y, icon, color){
@@ -975,8 +983,8 @@ function celebrate(q){
 /* ================= Camera overlays ================= */
 let camQuest = null, camStyle = 'passed', camImg = null, camStream = null;
 const camHeadline = () => $('cam-headline').value.trim() ||
-  (camStyle === 'passed' ? L('Mission Passed','Labor Complete')
-   : camStyle === 'wasted' ? 'Wasted' : L('Custom Mission','Evil Decree'));
+  (camStyle === 'passed' ? lbl('Mission Passed','Labor Complete')
+   : camStyle === 'wasted' ? 'Wasted' : lbl('Custom Mission','Evil Decree'));
 function openCam(q, style){
   camQuest = q || {t:'Quest', f:state.name || 'Someone', p:state.partner || 'you', h:hn, y:ty, la:0, ln:0};
   camStyle = style || 'passed';
@@ -1006,7 +1014,7 @@ function renderCam(){
   $('cam-headline').placeholder = camHeadline();
   $('cam-styles').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.style === camStyle));
   $('ov-card').style.setProperty('--acc', accentOf(q));
-  $('ov-title').textContent = q.t || L('Quest','Assignment');
+  $('ov-title').textContent = q.t || lbl('Quest','Assignment');
   $('ov-reward').innerHTML = hearts(q.h, rewardIconOf(q));
   $('ov-who').textContent = evil ? 'Minion: ' + (q.p || 'you') + ' · Overlord: ' + (q.f || 'Someone')
                                  : 'For ' + (q.p || 'you') + ' · From ' + (q.f || 'Someone');
@@ -1027,18 +1035,18 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('cam').
 function setCamPhoto(src, note){
   const img = new Image();
   img.onload = () => { camImg = img; $('cam-img').src = src; syncStageMedia(); $('cam-note').textContent = note || ''; };
-  img.onerror = () => { $('cam-note').textContent = L('That photo would not load. Try another.','That evidence would not load. Try another.'); };
+  img.onerror = () => { $('cam-note').textContent = lbl('That photo would not load. Try another.','That evidence would not load. Try another.'); };
   img.src = src;
 }
 $('cam-upload').onclick = () => $('cam-file').click();
 $('cam-file').onchange = e => {
   const f = e.target.files[0]; if (!f) return;
   stopCamStream();
-  setCamPhoto(URL.createObjectURL(f), L('Photo set. Pick a style, then share or download.','Evidence set. Pick a style, then share or download.'));
+  setCamPhoto(URL.createObjectURL(f), lbl('Photo set. Pick a style, then share or download.','Evidence set. Pick a style, then share or download.'));
 };
 $('cam-plain').onclick = () => {
   stopCamStream(); camImg = null; $('cam-img').removeAttribute('src'); syncStageMedia();
-  $('cam-note').textContent = L('Plain background it is.','Plain backdrop. Very ominous.');
+  $('cam-note').textContent = lbl('Plain background it is.','Plain backdrop. Very ominous.');
 };
 function stopCamStream(){
   if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
@@ -1047,19 +1055,19 @@ function stopCamStream(){
 }
 $('cam-camera').onclick = async () => {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    $('cam-note').textContent = L('No camera available here. Upload a photo instead.','No camera available here. Upload evidence instead.');
+    $('cam-note').textContent = lbl('No camera available here. Upload a photo instead.','No camera available here. Upload evidence instead.');
     return;
   }
-  $('cam-note').textContent = L('Starting camera...','Summoning the camera...');
+  $('cam-note').textContent = lbl('Starting camera...','Summoning the camera...');
   try {
     camStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}, audio:false});
     const v = $('cam-video'); v.srcObject = camStream;
     await v.play().catch(()=>{});
     syncStageMedia();
-    $('cam-note').textContent = L('Frame it, then capture.','Frame the evidence, then capture.');
+    $('cam-note').textContent = lbl('Frame it, then capture.','Frame the evidence, then capture.');
   } catch(err) {
     camStream = null; syncStageMedia();
-    $('cam-note').textContent = L('Camera was blocked or unavailable. Upload a photo instead — that works just as well.',
+    $('cam-note').textContent = lbl('Camera was blocked or unavailable. Upload a photo instead — that works just as well.',
                                   'Camera was blocked or unavailable. Upload evidence instead — just as damning.');
   }
 };
@@ -1071,7 +1079,7 @@ $('cam-capture').onclick = () => {
   c.width = Math.round(v.videoWidth * sc); c.height = Math.round(v.videoHeight * sc);
   c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
   stopCamStream();
-  setCamPhoto(c.toDataURL('image/jpeg', 0.88), L('Captured. Pick a style, then share or download.','Captured. The evidence is secured.'));
+  setCamPhoto(c.toDataURL('image/jpeg', 0.88), lbl('Captured. Pick a style, then share or download.','Captured. The evidence is secured.'));
 };
 
 /* --- canvas export (1080x1350) --- */
@@ -1231,34 +1239,34 @@ function downloadBlob(blob){
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 $('cam-download').onclick = async () => {
-  $('cam-note').textContent = L('Rendering your pic...','Rendering the evidence...');
+  $('cam-note').textContent = lbl('Rendering your pic...','Rendering the evidence...');
   const blob = await makePNG();
   if (!blob) { $('cam-note').textContent = 'PNG export failed on this device.'; return; }
   downloadBlob(blob);
-  $('cam-note').textContent = L('Downloaded. Go collect that payout.','Downloaded. Frame it. Or else.');
+  $('cam-note').textContent = lbl('Downloaded. Go collect that payout.','Downloaded. Frame it. Or else.');
   burst(innerWidth/2, innerHeight*0.35, rewardIconOf(camQuest), accentOf(camQuest));
 };
 $('cam-share').onclick = async () => {
-  $('cam-note').textContent = L('Rendering your pic...','Rendering the evidence...');
+  $('cam-note').textContent = lbl('Rendering your pic...','Rendering the evidence...');
   const blob = await makePNG();
   if (!blob) { $('cam-note').textContent = 'PNG export failed on this device.'; return; }
   const file = new File([blob], pngName(), {type:'image/png'});
   if (navigator.canShare && navigator.canShare({files:[file]})) {
     try {
       await navigator.share({files:[file], title:'Chore Heist', text: camHeadline() + ' — ' + (camQuest.t || '')});
-      $('cam-note').textContent = L('Shared. Glory achieved.','Shared. The realm has been notified.');
+      $('cam-note').textContent = lbl('Shared. Glory achieved.','Shared. The realm has been notified.');
       burst(innerWidth/2, innerHeight*0.35, rewardIconOf(camQuest), accentOf(camQuest));
       return;
     } catch(err) { if (err && err.name === 'AbortError') { $('cam-note').textContent=''; return; } }
   }
   downloadBlob(blob);
-  $('cam-note').textContent = L('Sharing files is not supported here, so the PNG downloaded instead.',
+  $('cam-note').textContent = lbl('Sharing files is not supported here, so the PNG downloaded instead.',
                                 'Sharing files is not supported here, so the evidence downloaded instead.');
 };
 
 /* routing */
 let entered = false;
-function enter(){ entered = true; renderList(); history.replaceState(null,'',base()); show('creator'); setTimeout(()=>{ if (map) { map.invalidateSize(); if (!pinned) map.setView([view.la, view.ln], view.z); } },50); window.scrollTo(0,0); locate(); }
+function enter(){ entered = true; safe(renderList); safe(() => history.replaceState(null,'',base())); show('creator'); setTimeout(()=>{ safe(() => { if (map) { map.invalidateSize(); if (!pinned) map.setView([view.la, view.ln], view.z); } }); },50); window.scrollTo(0,0); safe(locate); }
 function show(id){ ['home','rcv','passed','creator'].forEach(s => $(s).classList.toggle('hide', s!==id)); }
 function route(){
   const h = location.hash.replace(/^#/,'');
@@ -1279,33 +1287,35 @@ function route(){
     const av = $('r-av');
     if (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.a || '')) av.src = p.a; else av.src = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
     const hasLoc = !(p.la === 0 && p.ln === 0);
-    $('rbox').classList.toggle('hide', !hasLoc);
-    if (window.rm) { window.rm.remove(); window.rm = null; }
+    $('rbox').classList.toggle('hide', !hasLoc || !window.L);
+    if (window.rm) { safe(() => window.rm.remove()); window.rm = null; }
     if (hasLoc && window.L) setTimeout(() => {
       window.rm = mkMap('rmap', +p.la, +p.ln, 15);
-      if (window.rm) L.marker([+p.la, +p.ln], {icon:pinIcon}).addTo(window.rm);
+      if (window.rm) safe(() => window.L.marker([+p.la, +p.ln], {icon:pinIcon}).addTo(window.rm));
+      else $('rbox').classList.add('hide');
     }, 50);
     receive(p);
   } else if (p.k === 'd') {
     const q = state.quests.find(x => x.id === p.id);
     show('passed');
     if (q) { lastPassed = q; markDone(q);
-      $('p-text').textContent = '"' + q.t + L('" is closed. Payout owed to ','" is done. Bones owed to ') + q.p + '.';
+      $('p-text').textContent = '"' + q.t + lbl('" is closed. Payout owed to ','" is done. Bones owed to ') + q.p + '.';
       $('p-hearts').innerHTML = '<span class="hbtn on">' + hearts(q.h, rewardIconOf(q)) + '</span>';
       const st = questStats();
-      $('p-total').textContent = st.earned + ' ' + L('hearts','bones') + L(' earned so far. ',' collected so far. ') + st.done + ' of ' + st.total + L(' quests passed.',' assignments complete.');
+      $('p-total').textContent = st.earned + ' ' + lbl('hearts','bones') + lbl(' earned so far. ',' collected so far. ') + st.done + ' of ' + st.total + lbl(' quests passed.',' assignments complete.');
       $('p-proof').classList.remove('hide');
     }
-    else { lastPassed = null; $('p-text').textContent = L('Quest passed, but this device has no record of it. Open the link on the device that sent the quest.','Labor complete, but this device has no record of it. Open the link on the device that sent the quest.'); $('p-hearts').innerHTML = ''; $('p-total').textContent=''; $('p-proof').classList.add('hide'); }
+    else { lastPassed = null; $('p-text').textContent = lbl('Quest passed, but this device has no record of it. Open the link on the device that sent the quest.','Labor complete, but this device has no record of it. Open the link on the device that sent the quest.'); $('p-hearts').innerHTML = ''; $('p-total').textContent=''; $('p-proof').classList.add('hide'); }
     $('p-back').onclick = () => { renderList(); enter(); };
   } else show('creator');
 }
 
-renderTypes(); renderHearts(); renderChips(); renderSwatches(); renderIconRow(); renderTags(); renderList(); updatePreview();
+[renderTypes, renderHearts, renderChips, renderSwatches, renderIconRow, renderTags, renderList, updatePreview].forEach(fn => safe(fn));
 $('evil').checked = evil;
-applyEvil();
+safe(applyEvil);
 map = mkMap('map', view.la, view.ln, view.z);
-if (map) map.on('click', e => setPin(e.latlng.lat, e.latlng.lng));
+if (map) safe(() => map.on('click', e => setPin(e.latlng.lat, e.latlng.lng)));
+else $('hint').textContent = lbl('Map unavailable — search a place below', 'Map unavailable — search below, minion');
 $('h-new').onclick = enter;
 $('h-back').onclick = () => {
   $('h-form').classList.toggle('hide');
@@ -1320,7 +1330,7 @@ $('h-go').onclick = async () => {
 };
 $('h-code').addEventListener('keydown', e => { if (e.key === 'Enter') $('h-go').click(); });
 window.addEventListener('hashchange', route);
-watch();
+safe(watch);
 route();
 </script>
 </body>
