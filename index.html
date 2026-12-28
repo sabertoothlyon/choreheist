@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Chore Heist</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://unpkg.com https://www.gstatic.com; style-src 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.basemaps.cartocdn.com https://unpkg.com; connect-src https://nominatim.openstreetmap.org https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://unpkg.com https://www.gstatic.com; style-src 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.basemaps.cartocdn.com https://unpkg.com; media-src blob:; connect-src https://nominatim.openstreetmap.org https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500&display=swap" rel="stylesheet">
@@ -18,7 +18,7 @@ button{font-family:inherit;color:inherit}
 .wrap{max-width:560px;margin:0 auto}
 .mapbox{position:relative;height:36vh;min-height:240px}
 #map,#rmap{position:absolute;inset:0;background:#cfe3ee}
-.hint{position:absolute;top:18px;left:0;right:0;text-align:center;z-index:500;pointer-events:none;
+.hint{position:absolute;top:84px;left:0;right:0;text-align:center;z-index:500;pointer-events:none;
   font:700 30px 'Barlow Condensed',sans-serif;text-transform:uppercase;-webkit-text-stroke:6px #12203f;paint-order:stroke fill;transition:opacity .3s}
 .pin span{display:block;width:26px;height:26px;background:var(--pink);border:3px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 8px #0006}
 .pad{padding:28px 24px 40px}
@@ -77,35 +77,151 @@ input::placeholder,textarea::placeholder{color:#7d84a3}
 .quest .n{color:#dfe3f5;font-size:16px;margin:2px 0 4px;overflow-wrap:anywhere}
 .textbtn{background:none;border:0;padding:0;color:var(--pink);text-decoration:underline;font-size:16px;cursor:pointer}
 @media(max-width:420px){h2{font-size:52px}.types{gap:6px}}
+/* ---- Evil Mode ---- */
+body.evil{--bg:#1c0f16;--field:#2e1622;--line:#5c2436;--pink:#ff2e3e;--mute:#cfa9b2}
+body.evil .av{background:#ff8f9a}
+body.evil .ready{border-color:#ff8f9a}
+.evil .pin span{background:#e0112b}
+.evil .pin span::after{content:'\2620';position:absolute;inset:0;display:grid;place-items:center;transform:rotate(45deg);color:#fff;font-size:15px;line-height:1}
+.pin span{position:relative}
+.evil-toggle{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:12px;z-index:1600;margin:0;display:flex;align-items:center;gap:9px;background:#12142ad9;border:1px solid var(--line);border-radius:999px;padding:8px 14px;min-height:44px;cursor:pointer;font:700 17px 'Barlow Condensed',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#fff;backdrop-filter:blur(4px)}
+.evil-switch{appearance:none;-webkit-appearance:none;width:46px;height:28px;border-radius:999px;background:var(--field);border:1px solid var(--line);position:relative;flex:none;cursor:pointer;margin:0;transition:background .2s}
+.evil-switch::after{content:'';position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}
+.evil-switch:checked{background:#e0112b;border-color:#e0112b}
+.evil-switch:checked::after{transform:translateX(18px)}
+.evil-switch:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.evil-toggle .eic{display:grid;place-items:center;color:var(--pink)}
+/* ---- presets / chips ---- */
+.chip{min-height:44px}
+.chip.on{background:var(--pink);color:#12142a;border-color:var(--pink);font-weight:600}
+.mini{min-height:36px;padding:8px 12px}
+.preset-note{color:var(--mute);font-size:15px;margin-top:8px}
+/* ---- card customization ---- */
+.swatches{display:flex;gap:10px;flex-wrap:wrap}
+.swatch{width:44px;height:44px;border-radius:50%;border:3px solid transparent;cursor:pointer;padding:0;flex:none}
+.swatch.on{border-color:#fff;box-shadow:0 0 0 2px var(--bg),0 0 0 4px #fff}
+.iconrow{display:flex;gap:8px;flex-wrap:wrap}
+.ibtn{width:52px;height:52px;background:var(--field);border:1px solid var(--line);color:#dfe3f5;display:grid;place-items:center;cursor:pointer;padding:0}
+.ibtn.on{background:var(--pink);color:#12142a;border-color:var(--pink)}
+.tagrow{display:flex;gap:8px;flex-wrap:wrap}
+.tagbtn{background:var(--field);border:1px solid var(--line);color:#dfe3f5;padding:10px 14px;min-height:44px;font:600 16px 'Barlow Condensed',sans-serif;letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+.tagbtn.on{background:var(--pink);color:#12142a;border-color:var(--pink)}
+.preview{--acc:var(--pink);border:1px solid var(--line);border-top:6px solid var(--acc);background:#171a30;padding:18px;margin-top:14px}
+body.evil .preview{background:#241019}
+.pv-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.pv-type{width:48px;height:48px;display:grid;place-items:center;background:var(--acc);color:#12142a}
+.tagbadge{background:var(--acc);color:#12142a;font:700 15px 'Barlow Condensed',sans-serif;letter-spacing:.16em;text-transform:uppercase;padding:4px 10px}
+.pv-photo{width:100%;max-height:220px;object-fit:cover;display:block;margin-top:14px}
+.pv-title{font:700 40px/1.05 'Barlow Condensed',sans-serif;text-transform:uppercase;margin-top:12px;overflow-wrap:anywhere}
+.pv-desc{color:var(--mute);margin-top:6px;overflow-wrap:anywhere}
+.pv-meta{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.pv-reward{display:inline-flex;gap:4px;color:var(--acc)}
+.pv-who{color:#dfe3f5;font-size:16px}
+.pv-bonus{margin-top:10px;color:var(--acc);font-weight:600}
+.pv-letter{margin-top:12px;border:1px dashed var(--line);padding:12px 14px;color:#e8e2d4;font-style:italic;white-space:pre-wrap;overflow-wrap:anywhere}
+.attachrow{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.attachrow img{width:84px;height:63px;object-fit:cover;background:var(--field)}
+/* ---- receiver card extras ---- */
+#rcv{--acc:var(--pink)}
+#r-type{background:var(--acc);border-color:var(--acc)}
+.r-photo{width:100%;max-height:300px;object-fit:cover;display:block;margin-top:18px}
+.r-bonus{color:var(--acc);font-weight:600;margin-top:14px;font-size:20px}
+.r-letter{margin-top:16px;border:1px dashed var(--line);padding:16px;color:#e8e2d4;font-style:italic;white-space:pre-wrap;overflow-wrap:anywhere}
+.r-tagrow{margin-top:16px}
+/* ---- progress ---- */
+.progress{border:1px solid var(--line);background:#171a30;padding:18px;margin-top:14px}
+body.evil .progress{background:#241019}
+.prog-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.prog-count{display:flex;align-items:center;gap:10px;font:700 34px 'Barlow Condensed',sans-serif;text-transform:uppercase}
+.prog-count .pic{color:var(--pink);display:grid;place-items:center}
+.prog-count.pop{animation:pop .55s ease}
+@keyframes pop{0%{transform:scale(1)}35%{transform:scale(1.18)}100%{transform:scale(1)}}
+.prog-label{color:var(--mute);font-size:16px}
+.prog-bar{height:14px;background:var(--field);border:1px solid var(--line);margin-top:14px;overflow:hidden}
+.prog-fill{height:100%;width:0;background:var(--pink);transition:width .6s ease}
+.home-progress{margin-top:30px}
+.home-stats{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:17px}
+.home-stats .pic{color:var(--pink);display:grid;place-items:center}
+.quest .accdot{width:12px;height:12px;border-radius:50%;flex:none;display:inline-block}
+.burst{position:fixed;z-index:4000;pointer-events:none;color:var(--pink);animation:burst .95s ease-out forwards}
+@keyframes burst{0%{transform:translate(-50%,-50%) scale(.6);opacity:1}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.15) rotate(var(--rot));opacity:0}}
+@media(prefers-reduced-motion:reduce){.burst{display:none}.prog-count.pop{animation:none}.prog-fill{transition:none}}
+/* ---- camera overlays ---- */
+.camsheet{position:fixed;inset:0;background:var(--bg);z-index:3000;overflow-y:auto}
+.camwrap{max-width:560px;margin:0 auto;padding:24px 20px calc(40px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.cam-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.cam-head h3{margin:4px 0 0}
+.stage{position:relative;width:min(100%,440px,51.2vh);aspect-ratio:4/5;margin:18px auto 0;background:linear-gradient(160deg,#2a2f48,#12142a);overflow:hidden;border:1px solid var(--line)}
+body.evil .stage{background:linear-gradient(160deg,#3d1220,#160a10)}
+.stage img.photo,.stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.stage .wm{position:absolute;inset:0;display:grid;place-items:center;color:#ffffff22}
+.stage .shade{position:absolute;inset:0;background:linear-gradient(180deg,#0009 0,#0000 26%,#0000 55%,#000c 100%)}
+.ov-banner{position:absolute;top:7%;left:8px;right:8px;text-align:center;font:700 clamp(38px,11vw,58px)/1 'Barlow Condensed',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#f5c542;text-shadow:0 3px 0 #3a2400,0 6px 22px #000c}
+.stage.st-wasted .ov-banner{color:#ff2e3e;letter-spacing:.22em;transform:rotate(-2deg);text-shadow:0 3px 0 #2b0006,0 6px 22px #000c}
+.stage.st-custom .ov-banner{color:#fff;text-shadow:0 3px 0 #000,0 6px 22px #000c}
+body.evil .stage.st-passed .ov-banner{color:#ff2e3e;text-shadow:0 3px 0 #2b0006,0 6px 22px #000c}
+.ov-card{--acc:var(--pink);position:absolute;left:16px;right:16px;bottom:16px;background:#0d0f20e0;border-top:5px solid var(--acc);padding:14px 16px}
+.ov-card .ov-title{font:700 32px/1.05 'Barlow Condensed',sans-serif;text-transform:uppercase;overflow-wrap:anywhere}
+.ov-card .ov-meta{color:#cfd4ea;font-size:15px;margin-top:5px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.ov-card .ov-reward{display:inline-flex;gap:3px;color:var(--acc)}
+.ov-card .ov-bonus{color:var(--acc);font-weight:600;font-size:15px;margin-top:5px}
+.ov-card .ov-foot{color:#8b91ad;font:600 13px 'Barlow Condensed',sans-serif;letter-spacing:.22em;text-transform:uppercase;margin-top:9px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.ov-tag{position:absolute;top:14px;right:14px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:18px}
+.seg button{background:var(--field);border:1px solid var(--line);color:#dfe3f5;padding:14px 6px;min-height:52px;font:700 19px 'Barlow Condensed',sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.seg button.on{background:var(--pink);color:#12142a;border-color:var(--pink)}
+.cam-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.cam-row .outline{flex:1;min-width:140px}
+.cam-note{color:var(--mute);font-size:16px;margin-top:12px;min-height:1.3em}
+.cam-big{display:block;width:100%;margin-top:14px;padding:20px;font:700 26px 'Barlow Condensed',sans-serif;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;border:2px solid var(--line);background:none;color:#fff}
+.cam-big.pri{background:var(--pink);border-color:var(--pink);color:#12142a}
+.share{padding-bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.dlg{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:3500;padding:20px}
+.dlg.on{display:flex}
+.dlg>div{background:var(--bg);border:1px solid var(--line);border-top:4px solid var(--pink);width:100%;max-width:440px;padding:24px}
+.dlg h3{margin:0 0 8px;font-size:34px}
+.dlg p{color:var(--mute);margin:0 0 6px}
+.dlg .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.dlg .row .outline{flex:1;min-width:130px}
+.toast{position:fixed;left:50%;bottom:calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translate(-50%,20px);background:#12142a;border:1px solid var(--pink);color:#fff;padding:14px 20px;z-index:3600;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;max-width:min(92vw,480px);text-align:center;font-size:17px}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
 </style>
 </head>
 <body>
+<label class="evil-toggle" id="evil-toggle"><span class="eic" id="evil-ic"></span>Evil Mode<input type="checkbox" id="evil" class="evil-switch" role="switch" aria-label="Evil Mode"></label>
 
 <!-- RECEIVER -->
 <section id="rcv" class="hide">
   <div class="mapbox" id="rbox"><div id="rmap"></div></div>
   <div class="wrap pad">
-    <div class="eyebrow">Incoming quest</div>
-    <div class="who"><img id="r-av" class="av" alt=""><div><div id="r-from" style="font-weight:500"></div><div class="mute">would appreciate this</div></div></div>
+    <div class="eyebrow" data-n="Incoming quest" data-e="Incoming labor">Incoming quest</div>
+    <div class="who"><img id="r-av" class="av" alt=""><div><div id="r-from" style="font-weight:500"></div><div class="mute" data-n="would appreciate this" data-e="demands this. Resistance is futile.">would appreciate this</div></div></div>
+    <div class="r-tagrow hide" id="r-tagrow"><span class="tagbadge" id="r-tag"></span></div>
     <h2 id="r-title"></h2>
+    <img id="r-photo" class="r-photo hide" alt="Photo attached to this quest">
     <p id="r-desc" class="mute"></p>
-    <label>Reward</label>
+    <div class="r-bonus hide" id="r-bonus"></div>
+    <div class="r-letter hide" id="r-letter"></div>
+    <label data-n="Reward" data-e="Bounty">Reward</label>
     <div class="row" style="display:flex;gap:12px;align-items:center">
       <span id="r-type" class="tbtn on" style="width:56px;height:56px"></span>
       <div id="r-hearts" class="hrt"></div>
     </div>
   </div>
-  <div class="wrap" style="text-align:center;padding-bottom:20px"><button class="textbtn" id="r-hq" type="button">See all quests</button></div>
+  <div class="wrap" style="text-align:center;padding-bottom:20px;display:flex;gap:22px;justify-content:center;flex-wrap:wrap"><button class="textbtn" id="r-proof" type="button" data-n="Make proof pic" data-e="Make evidence pic">Make proof pic</button><button class="textbtn" id="r-hq" type="button">See all quests</button></div>
   <button class="share" id="r-done">Quest complete</button>
 </section>
 
 <!-- PASSED -->
 <section id="passed" class="hide">
   <div class="wrap pad" style="text-align:center;padding-top:90px">
-    <div class="eyebrow">Quest update</div>
-    <h2>Quest passed</h2>
+    <div class="eyebrow" data-n="Quest update" data-e="Labor update">Quest update</div>
+    <h2 data-n="Quest passed" data-e="Labor complete">Quest passed</h2>
     <p class="mute" id="p-text"></p>
     <div id="p-hearts" class="hrt" style="justify-content:center;border:0"></div>
+    <p class="mute" id="p-total"></p>
+    <p><button class="outline" id="p-proof" type="button" data-n="Make proof pic" data-e="Make evidence pic">Make proof pic</button></p>
     <p><button class="outline" id="p-back">Back to HQ</button></p>
   </div>
 </section>
@@ -113,16 +229,18 @@ input::placeholder,textarea::placeholder{color:#7d84a3}
 <!-- HOME -->
 <section id="home" class="home hide">
   <div class="wrap">
-    <div class="eyebrow" style="color:var(--pink)">Quest drop</div>
-    <h2>Send a quest</h2>
-    <button class="big pri" id="h-new" type="button">New quest</button>
+    <div class="eyebrow" style="color:var(--pink)" data-n="Chore Heist" data-e="Chore Heist · Evil Mode">Chore Heist</div>
+    <h2 data-n="Send a quest" data-e="Assign labor">Send a quest</h2>
+    <div class="mute" data-n="Drop a mission. Collect hearts." data-e="Resistance is futile. Collect bones.">Drop a mission. Collect hearts.</div>
+    <button class="big pri" id="h-new" type="button" data-n="New quest" data-e="New assignment">New quest</button>
     <button class="big" id="h-back" type="button">Coming back</button>
     <div class="back hide" id="h-form">
       <label for="h-code" style="margin-top:10px">Pairing code</label>
       <input type="text" id="h-code" placeholder="CH-XXXX-XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="off" spellcheck="false">
       <div class="err" id="h-err"></div>
-      <button class="outline" id="h-go" type="button">Open my quests</button>
+      <button class="outline" id="h-go" type="button" data-n="Open my quests" data-e="Open the labor ledger">Open my quests</button>
     </div>
+    <div class="home-progress" id="home-stats"><div class="home-stats"><span class="pic" id="home-stats-ic"></span><span id="home-stats-text"></span></div><div class="prog-bar"><div class="prog-fill" id="home-prog-fill"></div></div></div>
   </div>
 </section>
 
@@ -130,9 +248,9 @@ input::placeholder,textarea::placeholder{color:#7d84a3}
 <section id="creator">
   <div class="mapbox"><div id="map"></div><div class="hint" id="hint">Tap the map to drop the pin</div></div>
   <div class="wrap pad">
-    <div class="eyebrow">Quest drop</div>
-    <h2>New quest</h2>
-    <div class="mute">Write the mission, drop a pin, and share it.</div>
+    <div class="eyebrow" data-n="Chore Heist" data-e="Chore Heist · Evil Mode">Chore Heist</div>
+    <h2 data-n="New quest" data-e="Assign labor">New quest</h2>
+    <div class="mute" data-n="Write the mission, drop a pin, and share it." data-e="Write the orders, drop the skull pin, and share it. No appeals.">Write the mission, drop a pin, and share it.</div>
 
     <label for="from">Your name</label>
     <input type="text" id="from" placeholder="Your name" maxlength="30">
@@ -148,18 +266,49 @@ input::placeholder,textarea::placeholder{color:#7d84a3}
     </div>
     <div style="margin-top:10px"><button class="textbtn hide" id="unpick" type="button">Remove photo</button></div>
 
-    <label for="title">Quest</label>
+    <label data-n="Preset missions" data-e="Preset punishments">Preset missions</label>
+    <div class="chips" id="presets" style="margin-top:0"></div>
+    <div class="preset-note" data-n="Tap one to prefill the quest. Edit anything after." data-e="Tap one to prefill the orders. Mercy edits allowed, barely.">Tap one to prefill the quest. Edit anything after.</div>
+    <label for="title" data-n="Quest" data-e="Assignment">Quest</label>
     <input type="text" id="title" placeholder="Buy flowers" maxlength="60">
-    <div class="chips" id="chips"></div>
-
-    <label for="desc">Quest details</label>
+    
+    <label for="desc" data-n="Quest details" data-e="Orders">Quest details</label>
     <textarea id="desc" placeholder="Have some flowers delivered to the house." maxlength="240"></textarea>
 
-    <label>Type</label>
+    <label data-n="Type" data-e="Category of suffering">Type</label>
     <div class="types" id="types"></div>
 
-    <label>Reward</label>
+    <label data-n="Reward" data-e="Bounty">Reward</label>
     <div class="hrt" id="hearts"></div>
+
+    <h3 data-n="Card style" data-e="Decree style">Card style</h3>
+    <label style="margin-top:6px" data-n="Accent color" data-e="Menace color">Accent color</label>
+    <div class="swatches" id="swatches"></div>
+    <label data-n="Reward icon" data-e="Bounty icon">Reward icon</label>
+    <div class="iconrow" id="iconrow"></div>
+    <label data-n="Tag" data-e="Warning label">Tag</label>
+    <div class="tagrow" id="tagrow"></div>
+    <label for="bonus" data-n="Bonus text" data-e="Bonus bribe">Bonus text</label>
+    <input type="text" id="bonus" placeholder="Bonus: +1 dessert of your choice" maxlength="60">
+    <label for="letter" data-n="Letter / note" data-e="Sealed orders">Letter / note</label>
+    <textarea id="letter" placeholder="A short note that travels with the quest..." maxlength="500" style="min-height:80px"></textarea>
+    <label data-n="Attach a photo" data-e="Attach evidence">Attach a photo</label>
+    <div class="attachrow">
+      <img id="attach-img" class="hide" alt="Attached photo preview">
+      <button class="outline" id="attach" type="button" data-n="Choose photo" data-e="Choose evidence">Choose photo</button>
+      <button class="textbtn hide" id="unattach" type="button">Remove</button>
+      <input type="file" id="attach-file" accept="image/*" class="hide">
+    </div>
+    <label data-n="Live preview" data-e="Decree preview">Live preview</label>
+    <div class="preview" id="preview">
+      <div class="pv-top"><span class="pv-type" id="pv-type"></span><span class="tagbadge hide" id="pv-tag"></span></div>
+      <img class="pv-photo hide" id="pv-photo" alt="">
+      <div class="pv-title" id="pv-title">Your quest</div>
+      <div class="pv-desc" id="pv-desc"></div>
+      <div class="pv-meta"><span class="pv-reward" id="pv-reward"></span><span class="pv-who" id="pv-who"></span></div>
+      <div class="pv-bonus hide" id="pv-bonus"></div>
+      <div class="pv-letter hide" id="pv-letter"></div>
+    </div>
 
     <label>Location <small>optional</small></label>
     <div class="search"><span id="mag"></span><input type="text" id="q" placeholder="Search a place, or tap the map"></div>
@@ -175,13 +324,83 @@ input::placeholder,textarea::placeholder{color:#7d84a3}
       <div class="codebox"><div class="eyebrow">Pairing code</div><span class="room" id="c-code"></span><button class="textbtn" id="c-copycode" type="button">Copy code</button></div>
     </div>
 
-    <h3>Quests</h3>
+    <h3 data-n="Progress" data-e="Domination progress">Progress</h3>
+    <div class="progress" id="progress">
+      <div class="prog-top">
+        <div class="prog-count" id="prog-count"><span class="pic" id="prog-ic"></span><span id="prog-num">0</span></div>
+        <div class="prog-label" id="prog-label"></div>
+      </div>
+      <div class="prog-bar" role="progressbar" aria-label="Quests passed" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="prog-bar"><div class="prog-fill" id="prog-fill"></div></div>
+    </div>
+
+    <h3 data-n="Quests" data-e="Labor ledger">Quests</h3>
     <div class="mute" style="font-size:15px;margin-bottom:6px" id="sync"></div>
     <div class="mute" style="font-size:15px;margin-bottom:6px">Pairing code <span class="room" id="room"></span> &nbsp;<button class="mini" id="newroom">New</button> <button class="mini" id="switch">Join</button></div>
     <div id="list"></div>
+    <h3 id="passed-head">Passed</h3>
+    <div id="passed-list"></div>
   </div>
-  <button class="share" id="share">Share quest</button>
+  <button class="share" id="share" data-n="Share quest" data-e="Assign labor">Share quest</button>
 </section>
+
+<!-- CAMERA OVERLAY MAKER -->
+<div class="camsheet hide" id="cam" role="dialog" aria-modal="true" aria-label="Proof pic maker">
+  <div class="camwrap">
+    <div class="cam-head">
+      <div>
+        <div class="eyebrow" data-n="Proof pic" data-e="Evidence pic">Proof pic</div>
+        <h3 data-n="Mission result" data-e="Labor result">Mission result</h3>
+      </div>
+      <button class="outline" id="cam-close" type="button">Close</button>
+    </div>
+    <div class="stage st-passed" id="stage">
+      <img class="photo hide" id="cam-img" alt="Your proof photo">
+      <video id="cam-video" class="hide" playsinline muted autoplay></video>
+      <div class="wm" id="cam-wm"></div>
+      <div class="shade"></div>
+      <span class="tagbadge ov-tag hide" id="ov-tag"></span>
+      <div class="ov-banner" id="ov-banner">Mission Passed</div>
+      <div class="ov-card" id="ov-card">
+        <div class="ov-title" id="ov-title"></div>
+        <div class="ov-meta"><span class="ov-reward" id="ov-reward"></span><span id="ov-who"></span><span id="ov-loc"></span></div>
+        <div class="ov-bonus hide" id="ov-bonus"></div>
+        <div class="ov-foot"><span id="ov-brand">Chore Heist</span><span id="ov-date"></span></div>
+      </div>
+    </div>
+    <div class="seg" id="cam-styles">
+      <button type="button" data-style="passed" data-n="Passed" data-e="Labor done">Passed</button>
+      <button type="button" data-style="wasted">Wasted</button>
+      <button type="button" data-style="custom" data-n="Custom" data-e="Evil decree">Custom</button>
+    </div>
+    <label for="cam-headline" data-n="Headline" data-e="Headline of doom">Headline</label>
+    <input type="text" id="cam-headline" maxlength="34" placeholder="Mission Passed">
+    <div class="cam-row" id="cam-sources">
+      <button class="outline" id="cam-camera" type="button" data-n="Use camera" data-e="Use camera">Use camera</button>
+      <button class="outline" id="cam-upload" type="button">Upload photo</button>
+      <button class="outline" id="cam-plain" type="button">No photo</button>
+      <input type="file" id="cam-file" accept="image/*" class="hide">
+    </div>
+    <div class="cam-row hide" id="cam-capture-row">
+      <button class="outline" id="cam-capture" type="button">Capture photo</button>
+      <button class="outline" id="cam-cancel" type="button" style="border-color:var(--line);color:var(--mute)">Cancel camera</button>
+    </div>
+    <div class="cam-note" id="cam-note"></div>
+    <button class="cam-big pri" id="cam-share" type="button" data-n="Share pic" data-e="Share evidence">Share pic</button>
+    <button class="cam-big" id="cam-download" type="button">Download PNG</button>
+  </div>
+</div>
+
+<!-- IN-PAGE DIALOG + TOAST -->
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-title"><div>
+  <h3 id="dlg-title"></h3>
+  <p id="dlg-text"></p>
+  <input type="text" id="dlg-input" class="hide" autocomplete="off" spellcheck="false">
+  <div class="row">
+    <button class="outline" id="dlg-ok" type="button">OK</button>
+    <button class="outline hide" id="dlg-cancel" type="button" style="border-color:var(--line);color:var(--mute)">Cancel</button>
+  </div>
+</div></div>
+<div class="toast" id="toast" role="status"></div>
 
 <!-- SHARE SHEET -->
 <div class="sheet" id="sheet"><div>
@@ -224,9 +443,14 @@ function safeQuest(o){
   if (!/^[a-z0-9]{6,24}$/.test(id) || !okRoom(room)) return null;
   if (o.k === 'd') return {k:'d', id, room};
   const a = typeof o.a === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]{1,12000}$/.test(o.a) ? o.a : '';
+  const ph = typeof o.ph === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]{1,16000}$/.test(o.ph) ? o.ph : '';
+  const c = ACCENTS.some(x => x[0] === o.c) ? o.c : '';
+  const i = ICONS.includes(o.i) ? o.i : '';
+  const g = TAGS.includes(o.g) ? o.g : '';
   return {k:'q', id, room, f:clean(o.f,30) || 'Someone', p:clean(o.p,30) || 'you', a,
     t:clean(o.t,60), d:clean(o.d,240), y:Math.round(num(o.y,0,7,5)), h:Math.round(num(o.h,1,3,1)),
-    la:num(o.la,-90,90,0), ln:num(o.ln,-180,180,0), done:o.done === true, at:num(o.at,0,8.64e15,0)};
+    la:num(o.la,-90,90,0), ln:num(o.ln,-180,180,0), done:o.done === true, at:num(o.at,0,8.64e15,0),
+    c, i, g, b:clean(o.b,60), n:clean(o.n,500), ph};
 }
 
 let state = {room:code(), name:'', partner:'', avatar:'', quests:[]};
@@ -237,6 +461,22 @@ if (!isCode(state.room)) {
 }
 const save = () => { state.rooms = state.rooms || {}; state.rooms[state.room] = {name:state.name, partner:state.partner, avatar:state.avatar}; try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} };
 save();
+
+/* Evil Mode + card customization state. Evil persists on this device only;
+   card choices travel with each quest. Untouched accent/icon follow Evil Mode,
+   explicit choices always win. */
+const ACCENTS = [['#f564a9','Pink'],['#e63946','Red'],['#f5c542','Gold'],['#9b7bff','Violet'],['#2ec4b6','Teal'],['#7bc950','Green'],['#4da3ff','Blue'],['#f2f2f2','White']];
+const ICONS = ['heart','bone','star','gift','dollar','skull'];
+const TAGS = ['', 'NEW', 'URGENT', 'SECRET', 'SIDE QUEST', 'BONUS'];
+let evil = false;
+try { evil = localStorage.getItem('chore-heist-evil') === '1'; } catch(e){}
+let formAccent = evil ? '#e63946' : '#f564a9', accentTouched = false;
+let formIcon = evil ? 'bone' : 'heart', iconTouched = false;
+let formTag = '', formPhoto = '';
+let currentQuest = null, lastPassed = null, receiverDone = false;
+const L = (n, e) => evil ? e : n;
+const rewardIconOf = q => (q && q.i) || (evil ? 'bone' : 'heart');
+const accentOf = q => (q && q.c) || (evil ? '#e63946' : '#f564a9');
 
 /* icons (original line art) */
 const IC = {
@@ -249,26 +489,38 @@ const IC = {
   gift:'<rect x="3" y="8" width="18" height="4"/><path d="M12 8v13M5 12v9h14v-9M12 8C10 3 6 4 8 7M12 8c2-5 6-4 4-1"/>',
   home:'<path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/>',
   pin:'<path d="M12 21s-6-5.7-6-11a6 6 0 0 1 12 0c0 5.3-6 11-6 11z"/><circle cx="12" cy="10" r="2"/>',
-  search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'
+  search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+  bone:'<g fill="currentColor" stroke="none"><rect x="10.1" y="4" width="3.8" height="16" rx="1.9" transform="rotate(45 12 12)"/><circle cx="15.1" cy="5.3" r="2.9"/><circle cx="18.7" cy="8.9" r="2.9"/><circle cx="5.3" cy="15.1" r="2.9"/><circle cx="8.9" cy="18.7" r="2.9"/></g>',
+  skull:'<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M12 2.5a8.5 8.5 0 0 0-8.5 8.5c0 2.9 1.4 4.9 3.7 6v4.5h9.6V17c2.3-1.1 3.7-3.1 3.7-6A8.5 8.5 0 0 0 12 2.5zM8.6 13.6a2.1 2.1 0 1 1 0-4.2 2.1 2.1 0 0 1 0 4.2zm6.8 0a2.1 2.1 0 1 1 0-4.2 2.1 2.1 0 0 1 0 4.2zM12 14.6l-1.3 3h2.6z"/>',
+  star:'<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1L3.2 9.4l6.1-.8z"/>',
+  camera:'<rect x="3" y="7" width="18" height="13"/><path d="M8 7l1.5-3h5L16 7"/><circle cx="12" cy="13.5" r="3.5"/>'
 };
 const svg = (k,s=22,fill) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="${fill?'currentColor':'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
 const TYPES = ['dollar','dumbbell','car','shirt','fork','heart','gift','home'];
-const hearts = n => Array.from({length:Math.min(3, Math.max(0, Math.floor(Number(n)) || 0))},()=>svg('heart',22,true)).join('');
-const CHIPS = [
-  ['Flowers','gift','Have some flowers delivered to the house.'],
-  ['Coffee','fork','Grab a coffee on the way home.'],
-  ['Dessert','fork','Pick up something sweet.'],
-  ['Dinner','fork','Dinner is on you tonight.'],
-  ['Date night','heart','Plan a night out for two.'],
-  ['Pick them up','car','Be on time. Engine running.'],
-  ['Groceries','dollar','Hit the store. List is in the chat.'],
-  ['Walk','dumbbell','Take a walk together after dinner.']
+const hearts = (n, icon) => Array.from({length:Math.min(3, Math.max(0, Math.floor(Number(n)) || 0))},()=>svg(icon || (evil ? 'bone' : 'heart'),22,true)).join('');
+const typeIcon = y => { let k = TYPES[y] || 'heart'; if (evil && k === 'heart') k = 'skull'; return svg(k); };
+/* Preset missions: label/title/details/type/reward (+optional tag/bonus),
+   with Evil Mode variants. Selecting one only prefills the form. */
+const PRESETS = [
+  {label:'Buy flowers', evilLabel:'Tribute: flowers', title:'Buy flowers', evilTitle:'Bring tribute flowers', desc:'Have some flowers delivered to the house.', evilDesc:'Flowers. Delivered. No excuses, minion.', type:'gift', h:2},
+  {label:'Buy snacks', evilLabel:'Snack tribute', title:'Buy snacks', evilTitle:'Deliver snack tribute', desc:'Grab the good snacks on the way home. You know the ones.', evilDesc:'The good snacks. All of them. Resistance is futile.', type:'fork', h:1},
+  {label:'Snack heist', evilLabel:'Snack raid', title:'Snack heist', evilTitle:'Execute the snack raid', desc:'Raid the store for favorites. In and out, nobody gets hurt.', evilDesc:'Raid the store. Leave no favorite behind.', type:'fork', h:2, g:'SECRET'},
+  {label:'Make their day', evilLabel:'Win favor', title:'Make their day', evilTitle:'Win favor with the overlord', desc:'Do one small thing that makes the whole day better.', evilDesc:'One small act of devotion. Make it count.', type:'heart', h:3},
+  {label:'Take me on a date', evilLabel:'Court me, mortal', title:'Take me on a date', evilTitle:'Court me, mortal', desc:'Plan it, book it, surprise me. I just show up looking cute.', evilDesc:'Plan the outing. Impress me or perish (socially).', type:'heart', h:3},
+  {label:'Pick me up', evilLabel:'Summon the chariot', title:'Pick me up', evilTitle:'Summon the chariot', desc:'Be on time. Engine running. Good playlist loaded.', evilDesc:'The chariot arrives on time. Or else.', type:'car', h:2, g:'URGENT'},
+  {label:'Surprise me', evilLabel:'Delight me. Or else', title:'Surprise me', evilTitle:'Delight me. Or else', desc:'No hints. Something thoughtful, something fun.', evilDesc:'A surprise worthy of the throne. Choose wisely.', type:'gift', h:3, g:'SECRET'},
+  {label:'Treat yourself', evilLabel:'Indulge, minion', title:'Treat yourself', evilTitle:'Indulge, minion', desc:'This one is for you. Get the thing you keep putting off.', evilDesc:'Even minions get a treat. Take it. That is an order.', type:'dollar', h:2, b:'Bonus: zero guilt allowed'},
+  {label:'Laundry run', evilLabel:'Laundry servitude', title:'Laundry run', evilTitle:'Laundry servitude', desc:'Wash, dry, fold, put away. The full cycle, hero.', evilDesc:'Wash. Dry. Fold. Put away. The cycle is eternal.', type:'shirt', h:2},
+  {label:'Dishes detail', evilLabel:'Dish duty. No mercy', title:'Dishes detail', evilTitle:'Dish duty. No mercy', desc:'Sink empty, counters wiped, sponge squeezed out.', evilDesc:'The sink will be empty. The counters will shine.', type:'home', h:1},
+  {label:'Coffee run', evilLabel:'Fetch the elixir', title:'Coffee run', evilTitle:'Fetch the elixir', desc:'Grab a coffee on the way home. Extra points for remembering the order.', evilDesc:'Bring the elixir exactly as ordered.', type:'fork', h:1},
+  {label:'Groceries', evilLabel:'Provision the lair', title:'Groceries', evilTitle:'Provision the lair', desc:'Hit the store. List is in the chat.', evilDesc:'Stock the lair. The list is law.', type:'dollar', h:2}
 ];
 
 /* maps */
 const TILES = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=cb1_5n3p_1_000fa9b515af489ebb69a805';
-const pinIcon = L.divIcon({className:'pin', html:'<span></span>', iconSize:[28,28], iconAnchor:[14,28]});
+const pinIcon = window.L ? L.divIcon({className:'pin', html:'<span></span>', iconSize:[28,28], iconAnchor:[14,28]}) : null;
 function mkMap(el, la, ln, z){
+  if (!window.L) return null;
   const m = L.map(el,{zoomControl:false}).setView([la,ln], z);
   L.tileLayer(TILES,{subdomains:'abcd',maxZoom:19,attribution:'&copy; OpenStreetMap &copy; CARTO'}).addTo(m);
   return m;
@@ -281,14 +533,14 @@ function locate(){
   if (located || !navigator.geolocation) return; located = true;
   navigator.geolocation.getCurrentPosition(g => {
     view = {la:g.coords.latitude, ln:g.coords.longitude, z:14};
-    if (!pinned) map.setView([view.la, view.ln], view.z);
+    if (!pinned && map) map.setView([view.la, view.ln], view.z);
   }, () => {}, {timeout:8000, maximumAge:600000});
 }
 
 function setPin(la, ln, label){
   $('picked').innerHTML = svg('pin',20); $('picked').append(label || 'Dropped pin'); $('picked').classList.remove('hide');
-  pos = {la, ln}; pinned = true; state.view = view = {la, ln, z:Math.max(map.getZoom(), 13)}; save();
-  if (marker) marker.setLatLng([la,ln]); else marker = L.marker([la,ln],{icon:pinIcon}).addTo(map);
+  pos = {la, ln}; pinned = true; state.view = view = {la, ln, z:Math.max(map ? map.getZoom() : 13, 13)}; save();
+  if (map && window.L) { if (marker) marker.setLatLng([la,ln]); else marker = L.marker([la,ln],{icon:pinIcon}).addTo(map); }
   $('hint').style.opacity = 0;
 }
 async function search(){
@@ -296,60 +548,80 @@ async function search(){
   try {
     const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(q));
     const j = await r.json();
-    if (j[0]) { const la=+j[0].lat, ln=+j[0].lon; map.setView([la,ln],15); setPin(la,ln,j[0].display_name.split(',')[0]); }
-    else alert('No results. Try another search or tap the map.');
-  } catch(e){ alert('Search failed. Tap the map instead.'); }
+    if (j[0]) { const la=+j[0].lat, ln=+j[0].lon; if (map) map.setView([la,ln],15); setPin(la,ln,j[0].display_name.split(',')[0]); }
+    else toast(L('No results. Try another search or tap the map.','No such place in the realm. Tap the map instead.'));
+  } catch(e){ toast(L('Search failed. Tap the map instead.','Search failed. Tap the map, minion.')); }
 }
 
 function renderTypes(){
-  $('types').innerHTML = TYPES.map((k,i)=>`<button class="tbtn ${i===ty?'on':''}" data-i="${i}" aria-label="${k}">${svg(k)}</button>`).join('');
-  $('types').querySelectorAll('button').forEach(b => b.onclick = () => { ty = +b.dataset.i; renderTypes(); });
+  $('types').innerHTML = TYPES.map((k,i)=>`<button class="tbtn ${i===ty?'on':''}" data-i="${i}" aria-label="${k}">${typeIcon(i)}</button>`).join('');
+  $('types').querySelectorAll('button').forEach(b => b.onclick = () => { ty = +b.dataset.i; renderTypes(); updatePreview(); });
 }
 function renderHearts(){
-  $('hearts').innerHTML = [1,2,3].map(n=>`<button class="hbtn ${n===hn?'on':''}" data-n="${n}">${hearts(n)}</button>`).join('');
-  $('hearts').querySelectorAll('button').forEach(b => b.onclick = () => { hn = +b.dataset.n; renderHearts(); });
+  $('hearts').innerHTML = [1,2,3].map(n=>`<button class="hbtn ${n===hn?'on':''}" data-n="${n}" aria-label="${n} ${formIcon} reward">${hearts(n, formIcon)}</button>`).join('');
+  $('hearts').querySelectorAll('button').forEach(b => b.onclick = () => { hn = +b.dataset.n; renderHearts(); updatePreview(); });
 }
+let presetOn = -1;
 function renderChips(){
-  $('chips').innerHTML = CHIPS.map((c,i)=>`<button class="chip" data-i="${i}">${svg(c[1],20)}${c[0]}</button>`).join('');
-  $('chips').querySelectorAll('button').forEach(b => b.onclick = () => {
-    const c = CHIPS[+b.dataset.i];
-    $('title').value = c[0]; $('desc').value = c[2]; ty = TYPES.indexOf(c[1]); renderTypes();
+  $('presets').innerHTML = PRESETS.map((c,i)=>`<button class="chip ${i===presetOn?'on':''}" data-i="${i}" type="button">${svg(c.type,20)}${evil ? c.evilLabel : c.label}</button>`).join('');
+  $('presets').querySelectorAll('button').forEach(b => b.onclick = () => {
+    const c = PRESETS[+b.dataset.i]; presetOn = +b.dataset.i;
+    let t = evil ? c.evilTitle : c.title;
+    if (c.label === 'Make their day' && $('partner').value.trim() && !evil) t = 'Make ' + $('partner').value.trim() + "'s day";
+    $('title').value = t; $('desc').value = evil ? c.evilDesc : c.desc;
+    ty = TYPES.indexOf(c.type); hn = c.h; formTag = c.g || ''; $('bonus').value = c.b || '';
+    renderTypes(); renderHearts(); renderChips(); renderTags(); updatePreview();
   });
 }
 
-const pay = q => ({k:'q',id:q.id,room:q.room,f:q.f,p:q.p,a:q.a,t:q.t,d:q.d,y:q.y,h:q.h,la:q.la,ln:q.ln});
+const pay = q => { const o = {k:'q',id:q.id,room:q.room,f:q.f,p:q.p,a:q.a,t:q.t,d:q.d,y:q.y,h:q.h,la:q.la,ln:q.ln};
+  if (q.c) o.c = q.c; if (q.i) o.i = q.i; if (q.g) o.g = q.g; if (q.b) o.b = q.b; if (q.n) o.n = q.n; if (q.ph) o.ph = q.ph;
+  return o; };
 const linkOf = q => base() + '#m=' + enc(pay(q));
 
+function questRow(q){
+  const row = document.createElement('div'); row.className = 'quest';
+  const left = document.createElement('div');
+  const t = document.createElement('div'); t.className='t';
+  if (q.c) { const dot = document.createElement('span'); dot.className='accdot'; dot.style.background=q.c; dot.style.marginRight='8px'; t.append(dot); }
+  t.append(q.t);
+  if (q.g) { const tg = document.createElement('span'); tg.className='tagbadge'; tg.style.cssText='margin-left:8px;background:'+accentOf(q); tg.textContent=q.g; t.append(tg); }
+  const s = document.createElement('div'); s.className='s'; const sent = q.mine || q.f === state.name;
+  s.append(sent ? L('You would appreciate this from ','You demand this from ') + q.p + ' ' : q.f + L(' would appreciate this ',' demands this '));
+  const h = document.createElement('span'); h.style.cssText='display:inline-flex;color:'+accentOf(q); h.innerHTML = hearts(q.h, rewardIconOf(q)); s.append(h);
+  left.append(t);
+  if (q.d) { const n = document.createElement('div'); n.className = 'n'; n.textContent = q.d; left.append(n); }
+  if (q.b) { const n = document.createElement('div'); n.className = 'n'; n.style.color = accentOf(q); n.textContent = q.b; left.append(n); }
+  left.append(s);
+  const right = document.createElement('div'); right.style.cssText='display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end';
+  const b = document.createElement('span'); b.className='badge'+(q.done?' done':'');
+  if (q.done && q.c) { b.style.background=q.c; b.style.borderColor=q.c; }
+  b.textContent = q.done ? L('Passed','Labor done') : (!sent && !q.seen ? L('New','Fresh orders') : L('Open','Pending'));
+  right.append(b);
+  if (!q.done) { const m = document.createElement('button'); m.className='mini'; m.textContent=L('Done','Obeyed'); m.onclick=()=>markDone(q); right.append(m); }
+  const pr = document.createElement('button'); pr.className='mini'; pr.textContent=L('Proof','Evidence'); pr.onclick=()=>openCam(q, q.done ? 'passed' : 'custom'); right.append(pr);
+  const l = document.createElement('button'); l.className='mini'; l.textContent='Link'; l.onclick=()=>openSheet(L('Quest link','Labor link'), L('Text this to ','Send these orders to ')+q.p+'.', linkOf(q));
+  if (sent) right.append(l);
+  else { const v = document.createElement('button'); v.className = 'mini'; v.textContent = 'View'; v.onclick = () => { q.seen = true; save(); location.hash = 'm=' + enc(pay(q)); }; right.append(v); }
+  row.append(left,right); return row;
+}
 function renderList(){
-  const list = $('list'); list.textContent = '';
   const mine = state.quests.filter(q=>q.room===state.room).reverse();
-  if (!mine.length) { list.className='mute'; list.textContent='No quests yet.'; return; }
-  list.className = '';
-  mine.forEach(q => {
-    const row = document.createElement('div'); row.className = 'quest';
-    const left = document.createElement('div');
-    const t = document.createElement('div'); t.className='t'; t.textContent = q.t;
-    const s = document.createElement('div'); s.className='s'; const sent = q.mine || q.f === state.name;
-    s.append(sent ? 'You would appreciate this from ' + q.p + ' ' : q.f + ' would appreciate this ');
-    const h = document.createElement('span'); h.style.cssText='display:inline-flex;color:var(--pink)'; h.innerHTML = hearts(q.h); s.append(h);
-    left.append(t);
-    if (q.d) { const n = document.createElement('div'); n.className = 'n'; n.textContent = q.d; left.append(n); }
-    left.append(s);
-    const right = document.createElement('div'); right.style.cssText='display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end';
-    const b = document.createElement('span'); b.className='badge'+(q.done?' done':''); b.textContent = q.done ? 'Passed' : (!sent && !q.seen ? 'New' : 'Open');
-    right.append(b);
-    if (!q.done) { const m = document.createElement('button'); m.className='mini'; m.textContent='Done'; m.onclick=()=>markDone(q); right.append(m); }
-    const l = document.createElement('button'); l.className='mini'; l.textContent='Link'; l.onclick=()=>openSheet('Quest link','Text this to '+q.p+'.',linkOf(q));
-    if (sent) right.append(l);
-    else { const v = document.createElement('button'); v.className = 'mini'; v.textContent = 'View'; v.onclick = () => { q.seen = true; save(); location.hash = 'm=' + enc(pay(q)); }; right.append(v); }
-    row.append(left,right); list.append(row);
-  });
+  const open = mine.filter(q=>!q.done), done = mine.filter(q=>q.done);
+  const list = $('list'); list.textContent = '';
+  if (!open.length) { list.className='mute'; list.textContent = mine.length ? L('No open quests. All clear.','No pending labor. The minion rests... for now.') : L('No quests yet.','No labor assigned yet.'); }
+  else { list.className=''; open.forEach(q => list.append(questRow(q))); }
+  $('passed-head').textContent = L('Passed','Labor complete') + ' (' + done.length + ')';
+  const pl = $('passed-list'); pl.textContent = '';
+  if (!done.length) { pl.className='mute'; pl.textContent = L('Nothing passed yet.','No labor completed yet.'); }
+  else { pl.className=''; done.forEach(q => pl.append(questRow(q))); }
+  renderProgress();
 }
 
 function openSheet(title, text, link){
   $('s-title').textContent = title; $('s-text').textContent = text; $('s-link').textContent = link;
   $('s-copy').textContent = 'Copy link';
-  $('s-copy').onclick = async () => { try { await navigator.clipboard.writeText(link); $('s-copy').textContent='Copied'; } catch(e){ prompt('Copy this link:', link); } };
+  $('s-copy').onclick = async () => { try { await navigator.clipboard.writeText(link); $('s-copy').textContent='Copied'; } catch(e){ ask({title:L('Copy this link','Copy these orders'), input:link, readonly:true, ok:'Done'}); } };
   $('s-share').onclick = () => navigator.share ? navigator.share({title:'Chore Heist', text, url:link}).catch(()=>{}) : $('s-copy').onclick();
   $('sheet').classList.add('on');
 }
@@ -401,27 +673,31 @@ async function joinCode(v, say){
   if (!found.length) { say('No quests found for that code.'); return false; };
   openRoom(v);
   const last = found.sort((x,y)=>y.at-x.at)[0];
-  const me = confirm('Are you ' + last.f + '? OK for yes, Cancel if you are ' + last.p + '.');
+  const me = await ask({title:L('Who are you?','Identify yourself'), text:L('This room has quests between ','This ledger binds ') + last.f + ' and ' + last.p + '.', ok:"I'm " + last.f, cancel:"I'm " + last.p});
   state.name = me ? last.f : last.p; state.partner = me ? last.p : last.f;
   state.avatar = me ? last.a : (found.find(q=>q.f===state.name)||{}).a || '';
   openRoom(v);
   return true;
 }
-$('switch').onclick = async () => { const v = prompt('Enter a pairing code'); if (v) await joinCode(v, alert); };
+$('switch').onclick = async () => { const v = await ask({title:L('Join a room','Join the lair'), text:L('Enter a pairing code','Enter the pairing code'), input:'', placeholder:'CH-XXXX-XXXX-XXXX-XXXX', ok:L('Join','Enter'), cancel:'Cancel'}); if (v) await joinCode(v, t => toast(t)); };
 $('clear').onclick = () => {
   $('title').value = ''; $('desc').value = ''; $('q').value = '';
+  $('bonus').value = ''; $('letter').value = ''; formTag = ''; formPhoto = ''; presetOn = -1;
+  accentTouched = false; iconTouched = false;
+  formAccent = evil ? '#e63946' : '#f564a9'; formIcon = evil ? 'bone' : 'heart';
   $('from').value = ''; $('partner').value = ''; state.name = ''; state.partner = ''; save(); renderList();
-  ty = 0; hn = 1; renderTypes(); renderHearts();
-  pinned = false; if (marker) { map.removeLayer(marker); marker = null; }
+  ty = 0; hn = 1; renderTypes(); renderHearts(); renderChips(); renderSwatches(); renderIconRow(); renderTags(); syncAttach(); updatePreview();
+  pinned = false; if (marker && map) { map.removeLayer(marker); marker = null; }
   $('picked').classList.add('hide'); $('hint').style.opacity = 1; $('ready').classList.add('hide');
 };
 $('share').onclick = () => {
   const t = $('title').value.trim();
-  if (!t) { $('title').focus(); return alert('Give the quest a name.'); }
+  if (!t) { $('title').focus(); toast(L('Give the quest a name.','Name the assignment, overlord.')); return; }
   state.name = $('from').value.trim(); state.partner = $('partner').value.trim(); save();
   const q = {id:Date.now().toString(36)+Math.random().toString(36).slice(2,6), room:state.room,
     f:state.name||'Someone', p:state.partner||'you', a:state.avatar||'', t, d:$('desc').value.trim(),
-    y:ty, h:hn, la:pinned ? +pos.la.toFixed(5) : 0, ln:pinned ? +pos.ln.toFixed(5) : 0, done:false, at:Date.now(), mine:true};
+    y:ty, h:hn, la:pinned ? +pos.la.toFixed(5) : 0, ln:pinned ? +pos.ln.toFixed(5) : 0, done:false, at:Date.now(), mine:true,
+    c:formAccent, i:formIcon, g:formTag, b:$('bonus').value.trim(), n:$('letter').value.trim(), ph:formPhoto};
   state.quests.push(q); save(); renderList(); upload(q);
   showReady(linkOf(q));
 };
@@ -438,9 +714,9 @@ async function showReady(link){
   $('c-copy').textContent = navigator.share ? 'Send link' : 'Copy link';
   $('c-copy').onclick = async () => {
     if (navigator.share) return navigator.share({title:'Chore Heist', url:link}).catch(()=>{});
-    if (await copy(link)) $('c-title').textContent = 'Link copied'; else prompt('Copy this link:', link);
+    if (await copy(link)) $('c-title').textContent = 'Link copied'; else ask({title:L('Copy this link','Copy these orders'), input:link, readonly:true, ok:'Done'});
   };
-  $('c-copycode').onclick = async () => { if (await copy(state.room)) $('c-copycode').textContent = 'Copied'; else prompt('Copy this code:', state.room); };
+  $('c-copycode').onclick = async () => { if (await copy(state.room)) $('c-copycode').textContent = 'Copied'; else ask({title:L('Copy this code','Copy this code'), input:state.room, readonly:true, ok:'Done'}); };
   $('ready').classList.remove('hide');
   $('ready').scrollIntoView({behavior:'smooth', block:'start'});
 }
@@ -464,7 +740,9 @@ async function upload(q){
   catch(e){ console.error(e); status('A quest did not sync. Reload to retry.'); }
 }
 async function markDone(q){
+  const was = q.done;
   q.done = true; save(); renderList();
+  if (!was) celebrate(q);
   const c = await cloud;
   if (c && q.synced) c.updateDoc(ref(c,q), {done:true}).catch(e => console.error(e));
 }
@@ -490,13 +768,16 @@ async function watch(){
 let stopOne;
 async function receive(p){
   const btn = $('r-done');
-  const finished = () => { btn.textContent = 'Quest passed'; btn.disabled = true; };
-  const sendBack = () => openSheet('Quest passed', 'Send this link back so ' + (p.f || 'they') + ' can close the file.', base() + '#m=' + enc({k:'d', id:p.id, room:p.room}));
-  btn.textContent = 'Quest complete'; btn.disabled = false; btn.onclick = sendBack;
+  currentQuest = p; receiverDone = false;
+  const finished = () => { receiverDone = true; btn.textContent = L('Quest passed','Labor complete'); btn.disabled = true; };
+  const sendBack = () => openSheet(L('Quest passed','Labor complete'), L('Send this link back so ','Send this evidence back so ') + (p.f || 'they') + L(' can close the file.',' can close the file.'), base() + '#m=' + enc({k:'d', id:p.id, room:p.room}));
+  btn.textContent = L('Quest complete','Labor complete'); btn.disabled = false;
+  btn.onclick = () => { finished(); celebrate(p); sendBack(); };
   $('r-hq').onclick = enter;
+  $('r-proof').onclick = () => openCam(p, 'passed');
   if (stopOne) stopOne();
   if (!syncOn || !isCode(p.room)) return;
-  if (p.room !== state.room && confirm('Pair this phone with ' + p.f + '? This joins their quest room.')) {
+  if (p.room !== state.room && await ask({title:L('Pair this phone?','Join the lair?'), text:L('Pair this phone with ','Bind this phone to ') + p.f + L('? This joins their quest room.','? This joins their labor ledger.'), ok:L('Pair this phone','Bind it'), cancel:'Not now'})) {
     openRoom(p.room);
     state.name = p.p; state.partner = p.f; save();
     $('from').value = state.name; $('partner').value = state.partner;
@@ -504,52 +785,527 @@ async function receive(p){
   const c = await cloud; if (!c || location.hash.indexOf('#m=') !== 0) return;
   stopOne = c.onSnapshot(ref(c,p), d => { if (d.exists() && d.data().done) finished(); }, e => console.error(e));
   btn.onclick = async () => {
-    btn.disabled = true; btn.textContent = 'Sending...';
+    btn.disabled = true; btn.textContent = L('Sending...','Reporting to the overlord...');
     const timeout = new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 8000));
     try {
       await Promise.race([c.updateDoc(ref(c,p), {done:true}), timeout]);
       const q = state.quests.find(x => x.id === p.id); if (q) { q.done = true; save(); renderList(); }
-      finished();
-    } catch(e) { console.error(e); btn.disabled = false; btn.textContent = 'Quest complete'; sendBack(); }
+      finished(); celebrate(p);
+    } catch(e) { console.error(e); btn.disabled = false; btn.textContent = L('Quest complete','Labor complete'); sendBack(); }
   };
 }
 
+
+/* ================= In-page dialog + toast ================= */
+let dlgResolve = null, toastTimer = null;
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 3400);
+}
+function ask(o){
+  return new Promise(res => {
+    dlgResolve = res;
+    $('dlg-title').textContent = o.title || 'Chore Heist';
+    $('dlg-text').textContent = o.text || '';
+    const inp = $('dlg-input');
+    const hasInput = o.input !== undefined && o.input !== null;
+    inp.classList.toggle('hide', !hasInput);
+    if (hasInput) { inp.value = o.input; inp.readOnly = !!o.readonly; inp.placeholder = o.placeholder || ''; }
+    $('dlg-ok').textContent = o.ok || 'OK';
+    $('dlg-cancel').textContent = o.cancel || 'Cancel';
+    $('dlg-cancel').classList.toggle('hide', !o.cancel);
+    $('dlg').classList.add('on');
+    setTimeout(() => { if (hasInput) { inp.focus(); inp.select(); } else $('dlg-ok').focus(); }, 30);
+  });
+}
+function closeDlg(val){
+  $('dlg').classList.remove('on');
+  if (dlgResolve) { const r = dlgResolve; dlgResolve = null; r(val); }
+}
+$('dlg-ok').onclick = () => closeDlg($('dlg-input').classList.contains('hide') ? true : $('dlg-input').value);
+$('dlg-cancel').onclick = () => closeDlg($('dlg-input').classList.contains('hide') ? false : null);
+$('dlg-input').addEventListener('keydown', e => { if (e.key === 'Enter') $('dlg-ok').click(); });
+$('dlg').addEventListener('click', e => { if (e.target === $('dlg')) $('dlg-cancel').click(); });
+
+/* ================= Evil Mode ================= */
+function applyEvil(){
+  document.body.classList.toggle('evil', evil);
+  $('evil').checked = evil;
+  $('evil-ic').innerHTML = svg(evil ? 'skull' : 'heart', 20, true);
+  document.title = evil ? 'Chore Heist — Evil Mode' : 'Chore Heist';
+  document.querySelectorAll('[data-e]').forEach(el => { el.textContent = evil ? el.dataset.e : el.dataset.n; });
+  if (!accentTouched) formAccent = evil ? '#e63946' : '#f564a9';
+  if (!iconTouched) formIcon = evil ? 'bone' : 'heart';
+  renderChips(); renderTypes(); renderHearts(); renderSwatches(); renderIconRow(); renderTags();
+  renderList(); updatePreview();
+  if (currentQuest) {
+    $('r-type').innerHTML = typeIcon(currentQuest.y);
+    $('r-hearts').innerHTML = '<span class="hbtn on">' + hearts(currentQuest.h, rewardIconOf(currentQuest)) + '</span>';
+    $('rcv').style.setProperty('--acc', accentOf(currentQuest));
+    const btn = $('r-done');
+    if (!btn.textContent.startsWith('Sending') && !btn.textContent.startsWith('Reporting'))
+      btn.textContent = receiverDone ? L('Quest passed','Labor complete') : L('Quest complete','Labor complete');
+  }
+  if (lastPassed) $('p-hearts').innerHTML = '<span class="hbtn on">' + hearts(lastPassed.h, rewardIconOf(lastPassed)) + '</span>';
+  if (camQuest && !$('cam').classList.contains('hide')) renderCam();
+}
+$('evil').onchange = e => {
+  evil = e.target.checked;
+  try { localStorage.setItem('chore-heist-evil', evil ? '1' : '0'); } catch(err){}
+  applyEvil();
+  const r = $('evil-toggle').getBoundingClientRect();
+  burst(r.left + r.width/2, r.bottom + 10, evil ? 'skull' : 'heart', evil ? '#ff2e3e' : '#f564a9');
+};
+
+/* ================= Card customization ================= */
+function renderSwatches(){
+  $('swatches').innerHTML = ACCENTS.map(a =>
+    `<button type="button" class="swatch ${a[0]===formAccent?'on':''}" data-c="${a[0]}" style="background:${a[0]}" aria-label="${a[1]} accent"></button>`).join('');
+  $('swatches').querySelectorAll('button').forEach(b => b.onclick = () => {
+    formAccent = b.dataset.c; accentTouched = true; renderSwatches(); updatePreview();
+  });
+}
+function renderIconRow(){
+  $('iconrow').innerHTML = ICONS.map(k =>
+    `<button type="button" class="ibtn ${k===formIcon?'on':''}" data-k="${k}" aria-label="${k} reward icon">${svg(k,26,true)}</button>`).join('');
+  $('iconrow').querySelectorAll('button').forEach(b => b.onclick = () => {
+    formIcon = b.dataset.k; iconTouched = true; renderIconRow(); renderHearts(); updatePreview();
+  });
+}
+function renderTags(){
+  $('tagrow').innerHTML = TAGS.map(g =>
+    `<button type="button" class="tagbtn ${g===formTag?'on':''}" data-g="${g}">${g || 'None'}</button>`).join('');
+  $('tagrow').querySelectorAll('button').forEach(b => b.onclick = () => {
+    formTag = b.dataset.g; renderTags(); updatePreview();
+  });
+}
+function updatePreview(){
+  const pv = $('preview'); if (!pv) return;
+  pv.style.setProperty('--acc', formAccent);
+  $('pv-type').innerHTML = typeIcon(ty);
+  $('pv-tag').classList.toggle('hide', !formTag); $('pv-tag').textContent = formTag;
+  const ph = $('pv-photo');
+  if (formPhoto) { ph.src = formPhoto; ph.classList.remove('hide'); } else { ph.removeAttribute('src'); ph.classList.add('hide'); }
+  $('pv-title').textContent = $('title').value.trim() || L('Your quest','Your assignment');
+  $('pv-desc').textContent = $('desc').value.trim();
+  $('pv-reward').innerHTML = hearts(hn, formIcon);
+  $('pv-who').textContent = L('From ','Overlord: ') + ($('from').value.trim() || 'you') + '  ·  ' + L('For ','Minion: ') + ($('partner').value.trim() || 'them');
+  $('pv-bonus').classList.toggle('hide', !$('bonus').value.trim()); $('pv-bonus').textContent = $('bonus').value.trim();
+  $('pv-letter').classList.toggle('hide', !$('letter').value.trim()); $('pv-letter').textContent = $('letter').value.trim();
+}
+['from','partner','bonus','letter'].forEach(id => $(id).addEventListener('input', updatePreview));
+['title','desc'].forEach(id => $(id).addEventListener('input', () => {
+  if (presetOn >= 0) { presetOn = -1; renderChips(); }
+  updatePreview();
+}));
+function syncAttach(){
+  const img = $('attach-img');
+  if (formPhoto) { img.src = formPhoto; img.classList.remove('hide'); } else { img.removeAttribute('src'); img.classList.add('hide'); }
+  $('unattach').classList.toggle('hide', !formPhoto);
+}
+$('attach').onclick = () => $('attach-file').click();
+$('unattach').onclick = () => { formPhoto = ''; $('attach-file').value=''; syncAttach(); updatePreview(); };
+$('attach-file').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const img = new Image();
+  img.onload = () => {
+    /* Shrink until the photo fits comfortably inside a share link. */
+    let out = '';
+    for (const w of [480, 384, 288, 224, 176]) {
+      const c = document.createElement('canvas'); c.width = w; c.height = Math.round(w * 0.75);
+      const sc = Math.max(c.width / img.width, c.height / img.height);
+      const dw = img.width * sc, dh = img.height * sc;
+      c.getContext('2d').drawImage(img, (c.width-dw)/2, (c.height-dh)/2, dw, dh);
+      for (const q of [0.62, 0.5, 0.4, 0.3]) { out = c.toDataURL('image/jpeg', q); if (out.length <= 14000) break; }
+      if (out.length <= 14000) break;
+    }
+    URL.revokeObjectURL(img.src);
+    if (out.length > 15500) { toast(L('That photo is too detailed to travel in a link. Try another.','That evidence is too detailed to travel in a link. Try another.')); return; }
+    formPhoto = out; syncAttach(); updatePreview();
+  };
+  img.src = URL.createObjectURL(f);
+};
+
+/* ================= Progress tracking ================= */
+function questStats(){
+  const qs = state.quests.filter(q => q.room === state.room);
+  const done = qs.filter(q => q.done);
+  return { total: qs.length, done: done.length, earned: done.reduce((a,q) => a + (Math.min(3, Math.max(0, +q.h || 0))), 0) };
+}
+function renderProgress(){
+  const st = questStats(), cur = evil ? 'bone' : 'heart', word = evil ? 'bones' : 'hearts';
+  $('prog-ic').innerHTML = svg(cur, 30, true);
+  $('prog-num').textContent = st.earned + ' ' + word;
+  const pct = st.total ? Math.round(st.done / st.total * 100) : 0;
+  $('prog-label').textContent = st.total
+    ? st.done + ' of ' + st.total + L(' quests passed',' assignments complete') + ' · ' + pct + '%'
+    : L('No quests yet. Send the first one.','No labor yet. Assign the first task.');
+  $('prog-fill').style.width = pct + '%';
+  $('prog-bar').setAttribute('aria-valuenow', pct);
+  $('home-stats-ic').innerHTML = svg(cur, 22, true);
+  $('home-stats-text').textContent = st.total
+    ? st.earned + ' ' + word + L(' earned',' collected') + ' · ' + st.done + '/' + st.total + L(' passed',' complete')
+    : '0 ' + word + L(' earned · first quest awaits',' collected · first assignment awaits');
+  $('home-prog-fill').style.width = pct + '%';
+}
+function burst(x, y, icon, color){
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (let i = 0; i < 12; i++) {
+    const el = document.createElement('span');
+    el.className = 'burst'; el.style.left = x + 'px'; el.style.top = y + 'px';
+    if (color) el.style.color = color;
+    const a = Math.random() * Math.PI * 2, d = 60 + Math.random() * 110;
+    el.style.setProperty('--dx', Math.cos(a) * d + 'px');
+    el.style.setProperty('--dy', (Math.sin(a) * d - 50) + 'px');
+    el.style.setProperty('--rot', (Math.random() * 160 - 80) + 'deg');
+    el.innerHTML = svg(icon, 18 + Math.random() * 14, true);
+    document.body.append(el);
+    setTimeout(() => el.remove(), 1000);
+  }
+}
+function celebrate(q){
+  const pc = $('prog-count');
+  pc.classList.remove('pop'); void pc.offsetWidth; pc.classList.add('pop');
+  const r = pc.getBoundingClientRect();
+  const visible = r.width && r.bottom > 0 && r.top < innerHeight && !$('creator').classList.contains('hide');
+  burst(visible ? r.left + 40 : innerWidth/2, visible ? r.top + r.height/2 : innerHeight * 0.4,
+        rewardIconOf(q), accentOf(q));
+}
+
+/* ================= Camera overlays ================= */
+let camQuest = null, camStyle = 'passed', camImg = null, camStream = null;
+const camHeadline = () => $('cam-headline').value.trim() ||
+  (camStyle === 'passed' ? L('Mission Passed','Labor Complete')
+   : camStyle === 'wasted' ? 'Wasted' : L('Custom Mission','Evil Decree'));
+function openCam(q, style){
+  camQuest = q || {t:'Quest', f:state.name || 'Someone', p:state.partner || 'you', h:hn, y:ty, la:0, ln:0};
+  camStyle = style || 'passed';
+  $('cam-headline').value = ''; $('cam-note').textContent = '';
+  renderCam();
+  $('cam').classList.remove('hide');
+  $('cam').scrollTop = 0;
+  document.body.style.overflow = 'hidden';
+  $('cam-close').focus();
+}
+function closeCam(){
+  stopCamStream();
+  $('cam').classList.add('hide');
+  document.body.style.overflow = '';
+}
+function syncStageMedia(){
+  const live = !!camStream;
+  $('cam-video').classList.toggle('hide', !live);
+  $('cam-img').classList.toggle('hide', live || !camImg);
+  $('cam-wm').classList.toggle('hide', live || !!camImg);
+  $('cam-capture-row').classList.toggle('hide', !live);
+}
+function renderCam(){
+  const q = camQuest; if (!q) return;
+  $('stage').className = 'stage st-' + camStyle;
+  $('ov-banner').textContent = camHeadline();
+  $('cam-headline').placeholder = camHeadline();
+  $('cam-styles').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.style === camStyle));
+  $('ov-card').style.setProperty('--acc', accentOf(q));
+  $('ov-title').textContent = q.t || L('Quest','Assignment');
+  $('ov-reward').innerHTML = hearts(q.h, rewardIconOf(q));
+  $('ov-who').textContent = evil ? 'Minion: ' + (q.p || 'you') + ' · Overlord: ' + (q.f || 'Someone')
+                                 : 'For ' + (q.p || 'you') + ' · From ' + (q.f || 'Someone');
+  $('ov-loc').textContent = (q.la || q.ln) ? 'Pinned ' + (+q.la).toFixed(4) + ', ' + (+q.ln).toFixed(4) : '';
+  $('ov-bonus').classList.toggle('hide', !q.b); $('ov-bonus').textContent = q.b || '';
+  $('ov-tag').classList.toggle('hide', !q.g); $('ov-tag').textContent = q.g || '';
+  $('ov-tag').style.background = accentOf(q);
+  $('ov-brand').textContent = evil ? 'Chore Heist · Evil Mode' : 'Chore Heist';
+  $('ov-date').textContent = new Date().toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'});
+  $('cam-wm').innerHTML = svg(evil ? 'skull' : 'heart', 190, true);
+  syncStageMedia();
+}
+$('cam-close').onclick = closeCam;
+$('p-proof').onclick = () => { if (lastPassed) openCam(lastPassed, 'passed'); };
+$('cam-styles').querySelectorAll('button').forEach(b => b.onclick = () => { camStyle = b.dataset.style; renderCam(); });
+$('cam-headline').addEventListener('input', () => { $('ov-banner').textContent = camHeadline(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('cam').classList.contains('hide')) closeCam(); });
+function setCamPhoto(src, note){
+  const img = new Image();
+  img.onload = () => { camImg = img; $('cam-img').src = src; syncStageMedia(); $('cam-note').textContent = note || ''; };
+  img.onerror = () => { $('cam-note').textContent = L('That photo would not load. Try another.','That evidence would not load. Try another.'); };
+  img.src = src;
+}
+$('cam-upload').onclick = () => $('cam-file').click();
+$('cam-file').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  stopCamStream();
+  setCamPhoto(URL.createObjectURL(f), L('Photo set. Pick a style, then share or download.','Evidence set. Pick a style, then share or download.'));
+};
+$('cam-plain').onclick = () => {
+  stopCamStream(); camImg = null; $('cam-img').removeAttribute('src'); syncStageMedia();
+  $('cam-note').textContent = L('Plain background it is.','Plain backdrop. Very ominous.');
+};
+function stopCamStream(){
+  if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+  const v = $('cam-video'); v.srcObject = null;
+  syncStageMedia();
+}
+$('cam-camera').onclick = async () => {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    $('cam-note').textContent = L('No camera available here. Upload a photo instead.','No camera available here. Upload evidence instead.');
+    return;
+  }
+  $('cam-note').textContent = L('Starting camera...','Summoning the camera...');
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}, audio:false});
+    const v = $('cam-video'); v.srcObject = camStream;
+    await v.play().catch(()=>{});
+    syncStageMedia();
+    $('cam-note').textContent = L('Frame it, then capture.','Frame the evidence, then capture.');
+  } catch(err) {
+    camStream = null; syncStageMedia();
+    $('cam-note').textContent = L('Camera was blocked or unavailable. Upload a photo instead — that works just as well.',
+                                  'Camera was blocked or unavailable. Upload evidence instead — just as damning.');
+  }
+};
+$('cam-cancel').onclick = () => { stopCamStream(); $('cam-note').textContent = ''; };
+$('cam-capture').onclick = () => {
+  const v = $('cam-video'); if (!camStream || !v.videoWidth) return;
+  const c = document.createElement('canvas');
+  const sc = Math.min(1, 1080 / v.videoWidth);
+  c.width = Math.round(v.videoWidth * sc); c.height = Math.round(v.videoHeight * sc);
+  c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+  stopCamStream();
+  setCamPhoto(c.toDataURL('image/jpeg', 0.88), L('Captured. Pick a style, then share or download.','Captured. The evidence is secured.'));
+};
+
+/* --- canvas export (1080x1350) --- */
+function rr(ctx, x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x+r, y); ctx.arcTo(x+w, y, x+w, y+h, r); ctx.arcTo(x+w, y+h, x, y+h, r);
+  ctx.arcTo(x, y+h, x, y, r); ctx.arcTo(x, y, x+w, y, r); ctx.closePath();
+}
+function drawIcon(ctx, icon, cx, cy, size, color){
+  ctx.save();
+  ctx.translate(cx - size/2, cy - size/2); ctx.scale(size/24, size/24);
+  ctx.fillStyle = color; ctx.strokeStyle = color; ctx.lineWidth = 1.8;
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (icon === 'bone') {
+    ctx.save(); ctx.translate(12,12); ctx.rotate(Math.PI/4); ctx.fillRect(-1.9,-8,3.8,16); ctx.restore();
+    [[15.1,5.3],[18.7,8.9],[5.3,15.1],[8.9,18.7]].forEach(c => { ctx.beginPath(); ctx.arc(c[0],c[1],2.9,0,7); ctx.fill(); });
+  } else if (icon === 'skull') {
+    ctx.beginPath(); ctx.arc(12,11,8.5,0,7); ctx.fill();
+    ctx.fillRect(7.2,15.5,9.6,6);
+    ctx.fillStyle = '#0d0f20';
+    [[8.6,11.5],[15.4,11.5]].forEach(c => { ctx.beginPath(); ctx.arc(c[0],c[1],2.1,0,7); ctx.fill(); });
+    ctx.beginPath(); ctx.moveTo(12,14.4); ctx.lineTo(10.7,17.4); ctx.lineTo(13.3,17.4); ctx.closePath(); ctx.fill();
+  } else if (icon === 'star') {
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const r = i % 2 ? 4.6 : 9.5, a = -Math.PI/2 + i * Math.PI/5;
+      const x = 12 + Math.cos(a)*r, y = 12 + Math.sin(a)*r;
+      i ? ctx.lineTo(x,y) : ctx.moveTo(x,y);
+    }
+    ctx.closePath(); ctx.fill();
+  } else if (icon === 'gift') {
+    ctx.strokeRect(4,9,16,11); ctx.strokeRect(3,5.5,18,3.5);
+    ctx.beginPath(); ctx.moveTo(12,5.5); ctx.lineTo(12,20); ctx.stroke();
+  } else if (icon === 'dollar') {
+    ctx.font = '700 19px Barlow, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('$', 12, 12.5);
+  } else { /* heart */
+    ctx.beginPath();
+    ctx.moveTo(12,20);
+    ctx.bezierCurveTo(6,15.8,4.8,12.8,4.8,9.8);
+    ctx.bezierCurveTo(4.8,7,6.8,5,9,5);
+    ctx.bezierCurveTo(10.4,5,11.6,5.8,12,7);
+    ctx.bezierCurveTo(12.4,5.8,13.6,5,15,5);
+    ctx.bezierCurveTo(17.2,5,19.2,7,19.2,9.8);
+    ctx.bezierCurveTo(19.2,12.8,18,15.8,12,20);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+function wrapLines(ctx, text, maxW, maxLines){
+  const words = String(text || '').split(/\s+/).filter(Boolean);
+  const lines = []; let cur = '';
+  for (const w of words) {
+    const t = cur ? cur + ' ' + w : w;
+    if (ctx.measureText(t).width <= maxW || !cur) cur = t;
+    else { lines.push(cur); cur = w; if (lines.length === maxLines) break; }
+  }
+  if (lines.length < maxLines && cur) lines.push(cur);
+  if (lines.length === maxLines && words.join(' ').length > lines.join(' ').length)
+    lines[maxLines-1] = lines[maxLines-1].replace(/\s*\S*$/, '') + '…';
+  return lines.length ? lines : [''];
+}
+async function makePNG(){
+  const q = camQuest, W = 1080, H = 1350;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+  try { await document.fonts.ready; } catch(e){}
+  const acc = accentOf(q);
+  /* background */
+  const grad = ctx.createLinearGradient(0, 0, W, H);
+  if (evil) { grad.addColorStop(0,'#3d1220'); grad.addColorStop(1,'#160a10'); }
+  else { grad.addColorStop(0,'#2a2f48'); grad.addColorStop(1,'#12142a'); }
+  ctx.fillStyle = grad; ctx.fillRect(0,0,W,H);
+  const v = $('cam-video');
+  const src = camImg || (camStream && v.videoWidth ? v : null);
+  if (src) {
+    const sw = src.naturalWidth || src.videoWidth, sh = src.naturalHeight || src.videoHeight;
+    const sc = Math.max(W/sw, H/sh), dw = sw*sc, dh = sh*sc;
+    ctx.drawImage(src, (W-dw)/2, (H-dh)/2, dw, dh);
+  } else {
+    ctx.globalAlpha = 0.14;
+    drawIcon(ctx, evil ? 'skull' : 'heart', W/2, H*0.42, 560, '#ffffff');
+    ctx.globalAlpha = 1;
+  }
+  const shade = ctx.createLinearGradient(0,0,0,H);
+  shade.addColorStop(0,'rgba(0,0,0,0.55)'); shade.addColorStop(0.26,'rgba(0,0,0,0)');
+  shade.addColorStop(0.55,'rgba(0,0,0,0)'); shade.addColorStop(1,'rgba(0,0,0,0.75)');
+  ctx.fillStyle = shade; ctx.fillRect(0,0,W,H);
+  /* tag pill */
+  if (q.g) {
+    ctx.font = '700 34px "Barlow Condensed", sans-serif';
+    const tw = ctx.measureText(q.g).width + 44;
+    ctx.fillStyle = acc; rr(ctx, W - 40 - tw, 40, tw, 56, 4); ctx.fill();
+    ctx.fillStyle = '#12142a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(q.g, W - 40 - tw/2, 69);
+  }
+  /* banner */
+  const head = camHeadline().toUpperCase();
+  let fs = 132;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const setFont = () => { ctx.font = '700 ' + fs + 'px "Barlow Condensed", sans-serif'; };
+  setFont();
+  while (ctx.measureText(head).width > W - 110 && fs > 44) { fs -= 6; setFont(); }
+  const by = 168;
+  if (camStyle !== 'passed') {
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.fillRect(0, by - fs*0.72, W, fs*1.44);
+  }
+  ctx.save();
+  if (camStyle === 'wasted') { ctx.translate(W/2, by); ctx.rotate(-0.035); ctx.translate(-W/2, -by); }
+  ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 26; ctx.shadowOffsetY = 8;
+  ctx.lineWidth = Math.max(6, fs/14); ctx.strokeStyle = 'rgba(0,0,0,0.65)';
+  ctx.strokeText(head, W/2, by);
+  ctx.fillStyle = camStyle === 'passed' ? (evil ? '#ff2e3e' : '#f5c542')
+                : camStyle === 'wasted' ? '#ff2e3e' : '#ffffff';
+  ctx.fillText(head, W/2, by);
+  ctx.restore();
+  /* quest card */
+  const cx = 48, cw = W - 96, chh = 392, cy = H - 48 - chh;
+  ctx.fillStyle = 'rgba(13,15,32,0.9)'; rr(ctx, cx, cy, cw, chh, 10); ctx.fill();
+  ctx.fillStyle = acc; ctx.fillRect(cx, cy, cw, 10);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '700 74px "Barlow Condensed", sans-serif';
+  const titleLines = wrapLines(ctx, (q.t || 'Quest').toUpperCase(), cw - 72, 2);
+  let y = cy + 92;
+  titleLines.forEach(ln => { ctx.fillText(ln, cx + 36, y); y += 76; });
+  y += 6;
+  const n = Math.min(3, Math.max(1, +q.h || 1));
+  for (let i = 0; i < n; i++) drawIcon(ctx, rewardIconOf(q), cx + 36 + 24 + i*56, y - 14, 48, acc);
+  ctx.font = '500 38px Barlow, sans-serif'; ctx.fillStyle = '#cfd4ea';
+  const who = evil ? 'Minion: ' + (q.p || 'you') + ' · Overlord: ' + (q.f || 'Someone')
+                   : 'For ' + (q.p || 'you') + ' · From ' + (q.f || 'Someone');
+  ctx.fillText(who, cx + 36 + n*56 + 18, y);
+  y += 54;
+  if (q.la || q.ln) {
+    ctx.font = '400 34px Barlow, sans-serif'; ctx.fillStyle = '#aab0c8';
+    ctx.fillText('Pinned ' + (+q.la).toFixed(4) + ', ' + (+q.ln).toFixed(4), cx + 36, y);
+    y += 50;
+  }
+  if (q.b) {
+    ctx.font = '600 38px Barlow, sans-serif'; ctx.fillStyle = acc;
+    ctx.fillText(wrapLines(ctx, q.b, cw - 72, 1)[0], cx + 36, y);
+    y += 50;
+  }
+  ctx.font = '600 30px "Barlow Condensed", sans-serif'; ctx.fillStyle = '#8b91ad';
+  ctx.fillText((evil ? 'CHORE HEIST · EVIL MODE' : 'CHORE HEIST'), cx + 36, cy + chh - 34);
+  ctx.textAlign = 'right';
+  ctx.fillText(new Date().toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'}).toUpperCase(), cx + cw - 36, cy + chh - 34);
+  return new Promise(res => c.toBlob(res, 'image/png'));
+}
+const pngName = () => 'chore-heist-' + camStyle + (evil ? '-evil' : '') + '.png';
+function downloadBlob(blob){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = pngName();
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+$('cam-download').onclick = async () => {
+  $('cam-note').textContent = L('Rendering your pic...','Rendering the evidence...');
+  const blob = await makePNG();
+  if (!blob) { $('cam-note').textContent = 'PNG export failed on this device.'; return; }
+  downloadBlob(blob);
+  $('cam-note').textContent = L('Downloaded. Go collect that payout.','Downloaded. Frame it. Or else.');
+  burst(innerWidth/2, innerHeight*0.35, rewardIconOf(camQuest), accentOf(camQuest));
+};
+$('cam-share').onclick = async () => {
+  $('cam-note').textContent = L('Rendering your pic...','Rendering the evidence...');
+  const blob = await makePNG();
+  if (!blob) { $('cam-note').textContent = 'PNG export failed on this device.'; return; }
+  const file = new File([blob], pngName(), {type:'image/png'});
+  if (navigator.canShare && navigator.canShare({files:[file]})) {
+    try {
+      await navigator.share({files:[file], title:'Chore Heist', text: camHeadline() + ' — ' + (camQuest.t || '')});
+      $('cam-note').textContent = L('Shared. Glory achieved.','Shared. The realm has been notified.');
+      burst(innerWidth/2, innerHeight*0.35, rewardIconOf(camQuest), accentOf(camQuest));
+      return;
+    } catch(err) { if (err && err.name === 'AbortError') { $('cam-note').textContent=''; return; } }
+  }
+  downloadBlob(blob);
+  $('cam-note').textContent = L('Sharing files is not supported here, so the PNG downloaded instead.',
+                                'Sharing files is not supported here, so the evidence downloaded instead.');
+};
+
 /* routing */
 let entered = false;
-function enter(){ entered = true; renderList(); history.replaceState(null,'',base()); show('creator'); setTimeout(()=>{ map.invalidateSize(); if (!pinned) map.setView([view.la, view.ln], view.z); },50); window.scrollTo(0,0); locate(); }
+function enter(){ entered = true; renderList(); history.replaceState(null,'',base()); show('creator'); setTimeout(()=>{ if (map) { map.invalidateSize(); if (!pinned) map.setView([view.la, view.ln], view.z); } },50); window.scrollTo(0,0); locate(); }
 function show(id){ ['home','rcv','passed','creator'].forEach(s => $(s).classList.toggle('hide', s!==id)); }
 function route(){
   const h = location.hash.replace(/^#/,'');
-  if (!h.startsWith('m=')) { if (!entered) { show('home'); return; } show('creator'); if (map) setTimeout(()=>map.invalidateSize(),50); return; }
+  if (!h.startsWith('m=')) { if (!entered) { show('home'); renderProgress(); return; } show('creator'); if (map) setTimeout(()=>map.invalidateSize(),50); return; }
   let p; try { p = safeQuest(dec(h.slice(2))); } catch(e){ p = null; }
   if (!p) { show(entered ? 'creator' : 'home'); return; }
   if (p.k === 'q') {
     show('rcv');
     $('r-from').textContent = p.f || 'Someone';
     $('r-title').textContent = p.t || ''; $('r-desc').textContent = p.d || '';
-    $('r-type').innerHTML = svg(TYPES[p.y] || 'heart'); $('r-hearts').innerHTML = '<span class="hbtn on">' + hearts(Math.min(3, Math.max(1, +p.h || 1))) + '</span>';
+    $('rcv').style.setProperty('--acc', accentOf(p));
+    $('r-tagrow').classList.toggle('hide', !p.g); $('r-tag').textContent = p.g || '';
+    const rp = $('r-photo');
+    if (p.ph) { rp.src = p.ph; rp.classList.remove('hide'); } else { rp.removeAttribute('src'); rp.classList.add('hide'); }
+    $('r-bonus').classList.toggle('hide', !p.b); $('r-bonus').textContent = p.b || '';
+    $('r-letter').classList.toggle('hide', !p.n); $('r-letter').textContent = p.n || '';
+    $('r-type').innerHTML = typeIcon(p.y); $('r-hearts').innerHTML = '<span class="hbtn on">' + hearts(Math.min(3, Math.max(1, +p.h || 1)), rewardIconOf(p)) + '</span>';
     const av = $('r-av');
     if (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.a || '')) av.src = p.a; else av.src = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
     const hasLoc = !(p.la === 0 && p.ln === 0);
     $('rbox').classList.toggle('hide', !hasLoc);
     if (window.rm) { window.rm.remove(); window.rm = null; }
-    if (hasLoc) setTimeout(() => {
+    if (hasLoc && window.L) setTimeout(() => {
       window.rm = mkMap('rmap', +p.la, +p.ln, 15);
-      L.marker([+p.la, +p.ln], {icon:pinIcon}).addTo(window.rm);
+      if (window.rm) L.marker([+p.la, +p.ln], {icon:pinIcon}).addTo(window.rm);
     }, 50);
     receive(p);
   } else if (p.k === 'd') {
     const q = state.quests.find(x => x.id === p.id);
     show('passed');
-    if (q) { markDone(q); $('p-text').textContent = '"' + q.t + '" is closed. Payout owed to ' + q.p + '.'; $('p-hearts').innerHTML = '<span class="hbtn on">' + hearts(q.h) + '</span>'; }
-    else { $('p-text').textContent = 'Quest passed, but this device has no record of it. Open the link on the device that sent the quest.'; $('p-hearts').innerHTML = ''; }
+    if (q) { lastPassed = q; markDone(q);
+      $('p-text').textContent = '"' + q.t + L('" is closed. Payout owed to ','" is done. Bones owed to ') + q.p + '.';
+      $('p-hearts').innerHTML = '<span class="hbtn on">' + hearts(q.h, rewardIconOf(q)) + '</span>';
+      const st = questStats();
+      $('p-total').textContent = st.earned + ' ' + L('hearts','bones') + L(' earned so far. ',' collected so far. ') + st.done + ' of ' + st.total + L(' quests passed.',' assignments complete.');
+      $('p-proof').classList.remove('hide');
+    }
+    else { lastPassed = null; $('p-text').textContent = L('Quest passed, but this device has no record of it. Open the link on the device that sent the quest.','Labor complete, but this device has no record of it. Open the link on the device that sent the quest.'); $('p-hearts').innerHTML = ''; $('p-total').textContent=''; $('p-proof').classList.add('hide'); }
     $('p-back').onclick = () => { renderList(); enter(); };
   } else show('creator');
 }
 
-renderTypes(); renderHearts(); renderChips(); renderList();
+renderTypes(); renderHearts(); renderChips(); renderSwatches(); renderIconRow(); renderTags(); renderList(); updatePreview();
+$('evil').checked = evil;
+applyEvil();
 map = mkMap('map', view.la, view.ln, view.z);
-map.on('click', e => setPin(e.latlng.lat, e.latlng.lng));
+if (map) map.on('click', e => setPin(e.latlng.lat, e.latlng.lng));
 $('h-new').onclick = enter;
 $('h-back').onclick = () => {
   $('h-form').classList.toggle('hide');
