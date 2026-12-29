@@ -237,6 +237,7 @@ body.evil .stage.st-passed .ov-banner{color:#ff2e3e;text-shadow:0 3px 0 #2b0006,
     <div class="back hide" id="h-form">
       <label for="h-code" style="margin-top:10px">Pairing code</label>
       <input type="text" id="h-code" placeholder="CH-XXXX-XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="off" spellcheck="false">
+      <div class="mute" style="font-size:15px;margin-top:8px">Dashes and spaces are optional — or paste a whole quest link.</div>
       <div class="err" id="h-err"></div>
       <button class="outline" id="h-go" type="button" data-n="Open my quests" data-e="Open the labor ledger">Open my quests</button>
     </div>
@@ -430,7 +431,7 @@ const $ = id => document.getElementById(id);
 const safe = fn => { try { return fn(); } catch(e){ console.error(e); } };
 const KEY = 'chore-heist-v2';
 const enc = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-const dec = s => JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))));
+const dec = s => { const t = String(s).replace(/\s/g,'').replace(/-/g,'+').replace(/_/g,'/'); return JSON.parse(decodeURIComponent(escape(atob(t + '='.repeat((4 - t.length % 4) % 4))))); };
 const code = () => 'CH-' + Array.from(crypto.getRandomValues(new Uint8Array(16)), n => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n % 32]).join('').match(/.{4}/g).join('-');
 const isCode = c => /^CH(-[A-HJ-NP-Z2-9]{4}){4}$/.test(c || '');
 const base = () => location.href.split('#')[0];
@@ -440,6 +441,28 @@ const base = () => location.href.split('#')[0];
 const clean = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, n);
 const num = (v, lo, hi, d) => { v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
 const okRoom = r => isCode(r) || /^[A-HJ-NP-Z2-9]{6}$/.test(r || '');
+/* Forgiving code entry: accepts lowercase, missing dashes/spaces, a missing CH
+   prefix, an older 6-character code, a whole quest link pasted in, or a code
+   embedded in surrounding text. Codes never contain O, 0, I, or 1, so those
+   typed characters are read as the look-alikes Q and T. Returns '' if the
+   input cannot be a code at all. */
+function normalizeCode(v){
+  const s = String(v || '').trim();
+  if (!s) return '';
+  const link = s.match(/[#?&]m=([A-Za-z0-9_-]+)/);
+  if (link) { try { const p = safeQuest(dec(link[1])); if (p && okRoom(p.room)) return p.room; } catch(e){} }
+  const fix = t => t.replace(/[O0]/g,'Q').replace(/[I1]/g,'T');
+  const asCode = t => /^[A-HJ-NP-Z2-9]{16}$/.test(t) ? 'CH-' + t.match(/.{4}/g).join('-') : '';
+  const up = s.toUpperCase();
+  const grouped = up.match(/\bCH((?:[-\s]*[A-Z0-9]{4}){4})\b/) || up.match(/\bCH([A-Z0-9]{16})\b/);
+  if (grouped) { const c = asCode(fix(grouped[1].replace(/[^A-Z0-9]/g,''))); if (c) return c; }
+  if (/^CH[-\s]/i.test(s)) return ''; /* a truncated CH- code, not a legacy code */
+  const flat = fix(up.replace(/[^A-Z0-9]/g,''));
+  if (flat.startsWith('CH')) { const c = asCode(flat.slice(2)); if (c) return c; }
+  const bare = asCode(flat); if (bare) return bare;
+  if (/^[A-HJ-NP-Z2-9]{6}$/.test(flat)) return flat;
+  return '';
+}
 function safeQuest(o){
   if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
   const id = String(o.id || ''), room = String(o.room || '');
@@ -460,12 +483,27 @@ let state = {room:code(), name:'', partner:'', avatar:'', quests:[]};
 try { Object.assign(state, JSON.parse(localStorage.getItem(KEY)||'{}')); } catch(e){}
 if (!Array.isArray(state.quests)) state.quests = [];
 if (!state.rooms || typeof state.rooms !== 'object' || Array.isArray(state.rooms)) state.rooms = {};
-if (!isCode(state.room)) {
+/* Keep an older 6-character room code if that is what this device already
+   uses; only invent a new room when the saved one is not a code at all.
+   Converting a legacy room here would orphan the partner still using it. */
+if (!okRoom(state.room)) {
   const old = state.room; state.room = code();
   state.quests.forEach(q => { if (q.room === old) { q.room = state.room; q.mine = true; } });
 }
 const save = () => { state.rooms = state.rooms || {}; state.rooms[state.room] = {name:state.name, partner:state.partner, avatar:state.avatar}; try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} };
 save();
+/* Fold quests learned from a link or a code lookup into the local list right
+   away, so the HQ list refills even if live sync is slow or unavailable.
+   Local flags (mine/seen) and a locally-known completion always survive. */
+function mergeQuests(list){
+  (list || []).forEach(d => {
+    if (!d || d.k !== 'q') return;
+    const q = state.quests.find(x => x.id === d.id);
+    if (!q) state.quests.push({...d});
+    else Object.assign(q, {...d, done: !!(q.done || d.done), mine: q.mine, seen: q.seen, synced: q.synced || d.synced});
+  });
+  save();
+}
 
 /* Evil Mode + card customization state. Evil persists on this device only;
    card choices travel with each quest. Untouched accent/icon follow Evil Mode,
@@ -671,15 +709,29 @@ function openRoom(v){
 }
 $('newroom').onclick = () => openRoom(code());
 async function joinCode(v, say){
-  v = (v || '').trim().toUpperCase(); if(!v) return false;
-  if (state.rooms[v]) { openRoom(v); return true; }
-  if (!isCode(v)) { say('That code does not look right.'); return false; };
+  if (!(v || '').trim()) return false;
+  v = normalizeCode(v);
+  if (!v) { say('That code does not look right. It should look like CH-XXXX-XXXX-XXXX-XXXX (dashes and spaces optional) — or paste the whole quest link instead.'); return false; }
+  if (state.rooms[v] && state.quests.some(q => q.room === v)) { openRoom(v); return true; }
+  const enterAnyway = async (title, text) => {
+    const go = await ask({title, text, ok:lbl('Enter room anyway','Enter anyway'), cancel:lbl('Check the code','Recheck the code')});
+    if (go) openRoom(v);
+    return !!go;
+  };
   const c = await cloud;
-  if (!c) { say('Sync is off, so only codes saved on this phone work.'); return false; };
+  if (!c) return enterAnyway(lbl('Sync unavailable','Sync unavailable'),
+    lbl('Live sync could not start, so this phone cannot look the room up. Enter ', 'Live sync could not start, so this phone cannot look the ledger up. Enter ') + v +
+    lbl(' anyway? Quests already saved on this phone will show, and the rest can sync later.', ' anyway? Quests already saved on this phone will show, and the rest can sync later.'));
   let found;
   try { found = (await c.getDocsFromServer(c.collection(c.db,'rooms',v,'quests'))).docs.map(d=>safeQuest(d.data())).filter(q => q && q.room === v); }
-  catch(e){ { say('Could not reach the room. Check your connection.'); return false; }; }
-  if (!found.length) { say('No quests found for that code.'); return false; };
+  catch(e){ console.error(e); return enterAnyway(lbl('Could not reach the room','Could not reach the lair'),
+    lbl('The lookup failed — connection or sync rules. Enter ', 'The lookup failed — connection or sync rules. Enter ') + v +
+    lbl(' anyway? Quests already saved on this phone will show.', ' anyway? Quests already saved on this phone will show.')); }
+  if (!found.length) return enterAnyway(lbl('No quests found yet','No labor found yet'),
+    lbl('No quests are synced under ', 'No labor is synced under ') + v +
+    lbl(' yet. Double-check look-alike characters (5/S, 2/Z, 8/B, 6/G). If the code is right, enter anyway — quests will appear here as soon as they sync, and anything you send from this room uses this code.',
+        ' yet. Double-check look-alike characters (5/S, 2/Z, 8/B, 6/G). If the code is right, enter anyway — labor will appear here as soon as it syncs.'));
+  mergeQuests(found.map(q => ({...q, synced:true})));
   openRoom(v);
   const last = found.sort((x,y)=>y.at-x.at)[0];
   const me = await ask({title:lbl('Who are you?','Identify yourself'), text:lbl('This room has quests between ','This ledger binds ') + last.f + ' and ' + last.p + '.', ok:"I'm " + last.f, cancel:"I'm " + last.p});
@@ -688,7 +740,7 @@ async function joinCode(v, say){
   openRoom(v);
   return true;
 }
-$('switch').onclick = async () => { const v = await ask({title:lbl('Join a room','Join the lair'), text:lbl('Enter a pairing code','Enter the pairing code'), input:'', placeholder:'CH-XXXX-XXXX-XXXX-XXXX', ok:lbl('Join','Enter'), cancel:'Cancel'}); if (v) await joinCode(v, t => toast(t)); };
+$('switch').onclick = async () => { const v = await ask({title:lbl('Join a room','Join the lair'), text:lbl('Enter a pairing code, or paste a whole quest link','Enter the pairing code, or paste a whole quest link'), input:'', placeholder:'CH-XXXX-XXXX-XXXX-XXXX', ok:lbl('Join','Enter'), cancel:'Cancel'}); if (v) await joinCode(v, t => toast(t)); };
 $('clear').onclick = () => {
   $('title').value = ''; $('desc').value = ''; $('q').value = '';
   $('bonus').value = ''; $('letter').value = ''; formTag = ''; formPhoto = ''; presetOn = -1;
@@ -743,7 +795,7 @@ const cloud = !syncOn ? Promise.resolve(null) : (async () => {
 const ref = (c, q) => c.doc(c.db, 'rooms', q.room, 'quests', q.id);
 
 async function upload(q){
-  const c = await cloud; if (!c || !isCode(q.room)) return;
+  const c = await cloud; if (!c || !okRoom(q.room)) return;
   const data = {...pay(q), done:!!q.done, at:q.at || Date.now()}; delete data.k;
   try { await c.setDoc(ref(c,q), data); q.synced = true; save(); }
   catch(e){ console.error(e); status('A quest did not sync. Reload to retry.'); }
@@ -773,6 +825,31 @@ async function watch(){
   }, e => { console.error(e); status('Sync problem. Check your Firestore rules.'); });
 }
 
+/* Refill the creator form from a quest that arrived by link, so opening a
+   shared link and heading to HQ shows the quest ready to edit or resend
+   instead of a blank form. Names only fill when blank; pairing (below)
+   swaps them for the recipient. */
+function refillForm(p){
+  if (!$('from').value.trim() && !$('partner').value.trim()) { $('from').value = p.f || ''; $('partner').value = p.p || ''; }
+  $('title').value = p.t || ''; $('desc').value = p.d || '';
+  $('bonus').value = p.b || ''; $('letter').value = p.n || '';
+  ty = Math.min(7, Math.max(0, +p.y || 0)); hn = Math.min(3, Math.max(1, +p.h || 1));
+  if (p.c) { formAccent = p.c; accentTouched = true; }
+  if (p.i) { formIcon = p.i; iconTouched = true; }
+  formTag = p.g || ''; formPhoto = p.ph || ''; presetOn = -1;
+  if (p.la || p.ln) {
+    pos = {la:+p.la, ln:+p.ln}; pinned = true;
+    $('picked').innerHTML = svg('pin',20); $('picked').append(lbl('Quest pin','Labor pin')); $('picked').classList.remove('hide');
+    $('hint').style.opacity = 0;
+    if (map && window.L) safe(() => {
+      if (marker) marker.setLatLng([pos.la, pos.ln]);
+      else marker = window.L.marker([pos.la, pos.ln], {icon:pinIcon}).addTo(map);
+      map.setView([pos.la, pos.ln], Math.max(map.getZoom(), 13));
+    });
+  }
+  [renderTypes, renderHearts, renderChips, renderSwatches, renderIconRow, renderTags, syncAttach, updatePreview].forEach(fn => safe(fn));
+}
+
 /* receiver */
 let stopOne;
 async function receive(p){
@@ -785,22 +862,38 @@ async function receive(p){
   $('r-hq').onclick = enter;
   $('r-proof').onclick = () => openCam(p, 'passed');
   if (stopOne) stopOne();
-  if (!syncOn || !isCode(p.room)) return;
+  /* Store and refill from the link itself first: the quest list and form
+     must refill even when live sync is unavailable or the room uses an
+     older 6-character code. */
+  mergeQuests([{...p, seen:true}]);
+  safe(() => refillForm(p));
+  if (!okRoom(p.room)) return;
   if (p.room !== state.room && await ask({title:lbl('Pair this phone?','Join the lair?'), text:lbl('Pair this phone with ','Bind this phone to ') + p.f + lbl('? This joins their quest room.','? This joins their labor ledger.'), ok:lbl('Pair this phone','Bind it'), cancel:'Not now'})) {
     openRoom(p.room);
     state.name = p.p; state.partner = p.f; save();
     $('from').value = state.name; $('partner').value = state.partner;
+    safe(() => refillForm(p)); renderList();
   }
-  const c = await cloud; if (!c || location.hash.indexOf('#m=') !== 0) return;
+  if (!syncOn) return;
+  const c = await cloud; if (!c || location.hash.indexOf('m=') < 0) return;
   stopOne = c.onSnapshot(ref(c,p), d => { if (d.exists() && d.data().done) finished(); }, e => console.error(e));
   btn.onclick = async () => {
     btn.disabled = true; btn.textContent = lbl('Sending...','Reporting to the overlord...');
-    const timeout = new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 8000));
+    const timeout = () => new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 8000));
     try {
-      await Promise.race([c.updateDoc(ref(c,p), {done:true}), timeout]);
+      await Promise.race([c.updateDoc(ref(c,p), {done:true}), timeout()]);
       const q = state.quests.find(x => x.id === p.id); if (q) { q.done = true; save(); renderList(); }
       finished(); celebrate(p);
-    } catch(e) { console.error(e); btn.disabled = false; btn.textContent = lbl('Quest complete','Labor complete'); sendBack(); }
+    } catch(e) {
+      /* The quest doc may never have synced from the sender; write the whole
+         quest as done so completion still lands instead of bouncing back. */
+      try {
+        const data = {...pay(p), done:true, at:p.at || Date.now()}; delete data.k;
+        await Promise.race([c.setDoc(ref(c,p), data), timeout()]);
+        const q = state.quests.find(x => x.id === p.id); if (q) { q.done = true; q.synced = true; save(); renderList(); }
+        finished(); celebrate(p);
+      } catch(e2) { console.error(e2); btn.disabled = false; btn.textContent = lbl('Quest complete','Labor complete'); sendBack(); }
+    }
   };
 }
 
@@ -819,7 +912,7 @@ function ask(o){
     const inp = $('dlg-input');
     const hasInput = o.input !== undefined && o.input !== null;
     inp.classList.toggle('hide', !hasInput);
-    if (hasInput) { inp.value = o.input; inp.readOnly = !!o.readonly; inp.placeholder = o.placeholder || ''; }
+    if (hasInput) { inp.value = o.input; inp.readOnly = !!o.readonly; inp.placeholder = o.placeholder || ''; inp.setAttribute('autocapitalize', (o.placeholder || '').startsWith('CH-') ? 'characters' : 'off'); }
     $('dlg-ok').textContent = o.ok || 'OK';
     $('dlg-cancel').textContent = o.cancel || 'Cancel';
     $('dlg-cancel').classList.toggle('hide', !o.cancel);
@@ -1270,9 +1363,10 @@ function enter(){ entered = true; safe(renderList); safe(() => history.replaceSt
 function show(id){ ['home','rcv','passed','creator'].forEach(s => $(s).classList.toggle('hide', s!==id)); }
 function route(){
   const h = location.hash.replace(/^#/,'');
-  if (!h.startsWith('m=')) { if (!entered) { show('home'); renderProgress(); return; } show('creator'); if (map) setTimeout(()=>map.invalidateSize(),50); return; }
-  let p; try { p = safeQuest(dec(h.slice(2))); } catch(e){ p = null; }
-  if (!p) { show(entered ? 'creator' : 'home'); return; }
+  const mi = h.indexOf('m=');
+  if (mi < 0) { if (!entered) { show('home'); renderProgress(); return; } show('creator'); if (map) setTimeout(()=>map.invalidateSize(),50); return; }
+  let p; try { p = safeQuest(dec(h.slice(mi + 2).split('&')[0])); } catch(e){ p = null; }
+  if (!p) { show(entered ? 'creator' : 'home'); toast(lbl('That quest link looks incomplete — it may have been cut off when it was sent. Ask for the link again, or enter the pairing code under Coming back.','That quest link looks incomplete — it may have been cut off when it was sent. Demand the link again, or enter the pairing code under Coming back.')); return; }
   if (p.k === 'q') {
     show('rcv');
     $('r-from').textContent = p.f || 'Someone';
@@ -1319,7 +1413,7 @@ else $('hint').textContent = lbl('Map unavailable — search a place below', 'Ma
 $('h-new').onclick = enter;
 $('h-back').onclick = () => {
   $('h-form').classList.toggle('hide');
-  if (!$('h-form').classList.contains('hide')) { $('h-code').value = state.quests.some(q => q.room === state.room) ? state.room : ''; $('h-code').focus(); }
+  if (!$('h-form').classList.contains('hide')) { $('h-code').value = (state.quests.some(q => q.room === state.room) || state.name) ? state.room : ''; $('h-code').focus(); $('h-code').select(); }
 };
 $('h-go').onclick = async () => {
   $('h-err').textContent = '';
