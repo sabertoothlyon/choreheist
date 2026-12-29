@@ -1,6 +1,6 @@
 # Chore Heist
 
-![Chore Heist](assets/cover.svg)
+![Chore Heist](assets/cover.jpg)
 
 
 Household chores as quests on a map: send a quest, claim the reward, report back to HQ.
